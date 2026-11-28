@@ -22,7 +22,7 @@ from ._comun import grafo_dict as _grafo_dict
 from ._comun import paso_dict as _paso_dict
 from ._comun import subir_artefacto as _subir_artefacto
 from .cliente_interno import ClienteInterno
-from .demo import ARCHIVO_DEMO, CONTENIDO_DEMO, validar_ticket_demo
+from .demo import PERFILES, contexto_demo
 from .deploy import ejecutar_deploy
 from .qa import ejecutar_qa
 from .security import ejecutar_security
@@ -44,10 +44,11 @@ async def ejecutar_triage(
     async with sesion_sistema() as db:
         ticket_row = await uno(
             db,
-            "SELECT numero FROM core.tickets WHERE id = :id AND tenant_id = :t",
+            "SELECT numero, tipo, titulo, descripcion FROM core.tickets WHERE id = :id AND tenant_id = :t",
             {"id": ticket_id, "t": tenant_id},
         )
     numero = ticket_row["numero"] if ticket_row else ticket_id
+    demo = contexto_demo(ticket_row) if ticket_row else {}
 
     r_classify = await ejecutar_paso(
         "triage.classify",
@@ -57,6 +58,7 @@ async def ejecutar_triage(
             "origen": payload.get("origen", "desconocido"),
             "descripcion": payload.get("descripcion", ""),
             "adjuntos_transcritos": [],
+            **demo,
         },
         tenant_id=tenant_id,
         ticket_id=ticket_id,
@@ -70,7 +72,7 @@ async def ejecutar_triage(
 
     r_dedup = await ejecutar_paso(
         "triage.dedup",
-        {"ticket": r_classify.salida, "candidatos": []},
+        {"ticket": r_classify.salida, "candidatos": [], **demo},
         tenant_id=tenant_id,
         ticket_id=ticket_id,
     )
@@ -93,6 +95,7 @@ async def ejecutar_triage(
                 "inbound_deps": [],
             },
             "incidentes": [],
+            **demo,
         },
         tenant_id=tenant_id,
         ticket_id=ticket_id,
@@ -164,7 +167,7 @@ async def _cargar_ticket(job: dict[str, Any]) -> dict[str, Any]:
             db,
             """
             SELECT id, numero, tipo, titulo, descripcion, prioridad_pipeline,
-                   impacto, complejidad, pr_url
+                   impacto, complejidad, pr_url, origen_ref
               FROM core.tickets
              WHERE id = :ticket_id AND tenant_id = :tenant_id
             """,
@@ -206,6 +209,7 @@ async def ejecutar_diseno(
 ) -> None:
     """Genera y publica una spec completa, una vez, para el intento de diseño."""
     ticket = await _cargar_ticket(job)
+    job = job | contexto_demo(ticket)
     contexto_job = job.get("contexto") or {}
     if not isinstance(contexto_job, dict):
         raise TypeError("El contexto del job debe ser un objeto JSON.")
@@ -461,11 +465,10 @@ async def ejecutar_build(
     contexto_job = job.get("contexto") or {}
     if not isinstance(contexto_job, dict):
         raise TypeError("El contexto del job debe ser un objeto JSON.")
-    demo = get_settings().demo_grabada
-    if demo:
-        validar_ticket_demo(ticket)
-        if spec["alternativa_elegida"] != "A":
-            raise ValueError("El parche grabado de la demo corresponde a la alternativa A.")
+    job = job | contexto_demo(ticket)
+    perfil = PERFILES[ticket["tipo"]] if get_settings().demo_grabada else None
+    if perfil is not None and spec["alternativa_elegida"] != "A":
+        raise ValueError("El parche de la demo corresponde a la alternativa A.")
 
     gc = grafo or grafo_cliente()
     subgrafo = await gc.subgrafo_ticket(job["tenant_id"], ticket["numero"])
@@ -504,7 +507,7 @@ async def ejecutar_build(
                 f"build.plan propuso {paso['file']!r}, fuera de scope_paths; se requiere replan."
             )
 
-    archivos = {ARCHIVO_DEMO: CONTENIDO_DEMO} if demo else contexto_job.get("archivos", {})
+    archivos = {perfil.ruta: perfil.antes} if perfil else contexto_job.get("archivos", {})
     if not isinstance(archivos, dict):
         archivos = {}
     diffs: list[tuple[str, str]] = []
@@ -593,7 +596,7 @@ async def ejecutar_build(
         if "test" in PurePosixPath(ruta).parts or PurePosixPath(ruta).name.startswith("test_"):
             tests += altas + bajas
 
-    pr_url = None if demo else (contexto_job.get("pr_url") or ticket.get("pr_url"))
+    pr_url = None if perfil else (contexto_job.get("pr_url") or ticket.get("pr_url"))
     if pr_url:
         parsed = urlparse(pr_url)
         if parsed.scheme not in {"https", "http"} or not parsed.netloc:

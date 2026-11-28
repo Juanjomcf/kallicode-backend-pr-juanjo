@@ -16,7 +16,7 @@ from kallicode_core.logging import log
 
 from ._comun import ejecutar_y_publicar, grafo_dict
 from .cliente_interno import ClienteInterno
-from .demo import validar_ticket_demo
+from .demo import contexto_demo
 
 
 class MotorPruebas(Protocol):
@@ -57,7 +57,7 @@ async def _cargar_criterios(job: dict[str, Any]) -> tuple[dict[str, Any], list[d
     async with sesion_sistema() as db:
         spec = await uno(
             db,
-            """SELECT s.id, t.numero, t.titulo, t.descripcion
+            """SELECT s.id, t.numero, t.tipo, t.titulo, t.descripcion
                  FROM core.specs s
                  JOIN core.tickets t ON t.id = s.ticket_id AND t.tenant_id = s.tenant_id
                 WHERE s.tenant_id = :t AND s.ticket_id = :tk AND s.estado = 'aprobada'
@@ -89,12 +89,11 @@ async def ejecutar_qa(
     tenant_id = job["tenant_id"]
     job_id = job["id"]
     ticket, criterios = await _cargar_criterios(job)
+    job = job | contexto_demo(ticket)
     numero = ticket["numero"]
     if not criterios:
         raise ValueError("La spec no tiene criterios de aceptación para QA.")
     demo = get_settings().demo_grabada
-    if demo:
-        validar_ticket_demo(ticket)
 
     contexto = job.get("contexto") or {}
     derivados = await ejecutar_y_publicar(
@@ -115,7 +114,7 @@ async def ejecutar_qa(
 
     if demo:
         motor = MotorPruebasNulo(
-            [],
+            [{"test_id": c["id"], "status": "pass", "raw_failure": None} for c in criterios],
             {
                 "demo_grabada": True,
                 "dirigidos": 0,

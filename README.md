@@ -70,7 +70,7 @@ KC_PERSISTIR_TIER_FABLE=true uv run uvicorn kallicode_api.main_interna:app --hos
 make workers-demo
 ```
 
-Usa el ticket sintético de inicio de sesión descrito abajo. Firma Gate 1 con
+Usa uno de los tickets sintéticos descritos abajo. Firma Gate 1 con
 la alternativa A para que la demo avance a Build y publique la evidencia
 simulada de QA en Gate 2.
 
@@ -119,13 +119,18 @@ contenedor inicia el proveedor grabado en la interfaz privada local y apunta
 los tres tiers a ese proveedor. Configura PostgreSQL, Redis, los pares JWT,
 la bóveda y Azure Blob como se indica arriba.
 
-Desde el portal de Vercel, crea el bug `Login fails with valid credentials`
-con la descripción `When I log in with correct credentials, the form returns 500.`.
-Cuando aparezca la especificación, firma Gate 1 con la alternativa A. Build
-genera un diff para el archivo sintético `src/auth.py`; el repositorio
-conectado queda fuera de este flujo. Abre **Evidencia QA** para verificar los
-dos resultados simulados y comprueba que **Gate 2** esté pendiente. La demo
-termina en ese punto.
+Desde el portal de Vercel, crea un ticket sintético. Por ejemplo:
+
+| Tipo | Título | Descripción u objetivo |
+| --- | --- | --- |
+| Bug | Falla el inicio de sesión | Las credenciales válidas devuelven un error 500. |
+| Mejora | Mejorar los filtros de tickets | Recordar los filtros al regresar al listado de tickets. |
+| Funcionalidad | Exportar tickets a CSV | Descargar una lista de tickets en formato CSV. |
+
+La demo conserva el tipo e incorpora el título y la descripción a una
+especificación en español. Firma Gate 1 con la alternativa A para obtener
+un diff de un archivo sintético bajo `demo/`. Abre **Evidencia QA** para
+revisar los resultados simulados. La demo termina con **Gate 2 pendiente**.
 
 ## Estructura
 

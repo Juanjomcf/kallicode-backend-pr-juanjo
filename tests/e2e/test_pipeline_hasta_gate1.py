@@ -75,7 +75,7 @@ def _firmar(cuerpo: bytes) -> str:
     return "sha256=" + hmac.new(SECRETO_WEBHOOK.encode(), cuerpo, hashlib.sha256).hexdigest()
 
 
-@pytest.mark.parametrize("origen", ["webhook", "portal", "funcionalidad"])
+@pytest.mark.parametrize("origen", ["webhook", "portal", "mejora", "funcionalidad"])
 async def test_pipeline_hasta_gate1(
     client: AsyncClient,
     cliente_orquestador,
@@ -87,8 +87,44 @@ async def test_pipeline_hasta_gate1(
     datos = seed_tenant_y_conexion
     tenant_id = datos["tenant_id"]
     user_id = datos["user_id"]
-    titulo = "Login fails with valid credentials"
-    descripcion = "When I log in with correct credentials, the form returns 500."
+    tipo, titulo, descripcion, ruta = {
+        "webhook": (
+            "bug",
+            "Falla el inicio de sesión",
+            "Las credenciales válidas devuelven un error 500.",
+            "demo/correccion.txt",
+        ),
+        "portal": (
+            "bug",
+            "Falla el guardado de tickets",
+            "Al guardar un ticket con todos los datos aparece un error 500.",
+            "demo/correccion.txt",
+        ),
+        "mejora": (
+            "mejora",
+            "Mejorar los filtros de tickets",
+            "Recordar los filtros al regresar al listado de tickets.",
+            "demo/mejora.txt",
+        ),
+        "funcionalidad": (
+            "funcionalidad",
+            "Exportar tickets a CSV",
+            "Descargar una lista de tickets en formato CSV.",
+            "demo/funcionalidad.txt",
+        ),
+    }[origen]
+    criterios_funcionalidad = [
+        {
+            "given": "un listado con tickets activos",
+            "when": "se pulsa Exportar CSV",
+            "then": "se descarga un CSV con los tickets",
+        },
+        {
+            "given": "un filtro por estado aplicado",
+            "when": "se descarga el CSV",
+            "then": "el archivo contiene solo los tickets filtrados",
+        },
+    ]
     if origen == "webhook":
         ruta_token = datos["ruta_token"]
 
@@ -142,11 +178,11 @@ async def test_pipeline_hasta_gate1(
 
         monkeypatch.setattr(tickets, "_embeber_y_persistir", AsyncMock(return_value=None))
         headers = {"Authorization": f"Bearer {emitir_access_token(user_id, tenant_id, 'approver')}"}
-        if origen == "portal":
+        if origen in ("portal", "mejora"):
             r = await client.post(
                 "/api/v1/tickets",
                 json={
-                    "tipo": "bug",
+                    "tipo": tipo,
                     "titulo": titulo,
                     "descripcion": descripcion,
                     "prioridad": "alta",
@@ -156,7 +192,11 @@ async def test_pipeline_hasta_gate1(
         else:
             r = await client.post(
                 "/api/v1/tickets/features",
-                json={"nombre": titulo, "objetivo": descripcion},
+                json={
+                    "nombre": titulo,
+                    "objetivo": descripcion,
+                    "criterios": criterios_funcionalidad,
+                },
                 headers=headers,
             )
         assert r.status_code == 201, r.text
@@ -184,8 +224,10 @@ async def test_pipeline_hasta_gate1(
     assert len(jobs) == 1
     job = jobs[0]
     if origen != "webhook":
-        assert job["prioridad"] == ("P1" if origen == "portal" else "P2")
-        assert job["contexto"] == {"titulo": titulo, "descripcion": descripcion, "origen": "portal"}
+        assert job["prioridad"] == ("P1" if origen in ("portal", "mejora") else "P2")
+        assert job["contexto"]["titulo"] == titulo
+        assert job["contexto"]["origen"] == "portal"
+        assert job["contexto"]["descripcion"].startswith(descripcion)
     job_id = job["id"]
     assert job["estado"] == "pendiente_asignacion"
 
@@ -249,6 +291,13 @@ async def test_pipeline_hasta_gate1(
         {"triage.classify": "flash", "triage.dedup": "flash", "triage.impact": "flash"}
     )
     await comprobar("design")
+    async with sesion_sistema() as db:
+        assert (
+            await db.scalar(
+                text("SELECT tipo FROM core.tickets WHERE id=:tk"), {"tk": job["ticket_id"]}
+            )
+            == tipo
+        )
     await ejecutar("design")
     esperados.update(
         {
@@ -285,8 +334,11 @@ async def test_pipeline_hasta_gate1(
     assert next(a for a in alts if a["recomendada"])["alt_id"] == "A"
     assert {c["criterio_id"] for c in crits} == {"AC-1", "AC-2"}
     assert all(c["given_txt"] and c["when_txt"] and c["then_txt"] for c in crits)
-    assert spec["scope_paths"] == ["src/auth.py"]
-    assert servicios_grabados.artefactos[spec["spec_md_ref"]].decode().startswith("# Fix login")
+    if origen == "funcionalidad":
+        assert {c["then_txt"] for c in crits} == {c["then"] for c in criterios_funcionalidad}
+    assert spec["scope_paths"] == [ruta]
+    spec_md = servicios_grabados.artefactos[spec["spec_md_ref"]].decode()
+    assert spec_md.startswith(f"# {titulo}\n") and descripcion in spec_md
 
     # --- 4. Firma del Gate 1 ---
     async with sesion_sistema() as db:

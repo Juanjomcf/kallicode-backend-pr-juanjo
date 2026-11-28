@@ -96,6 +96,8 @@ async def ejecutar_y_publicar(
     subir_fn: Any = None,
 ) -> ResultadoPaso:
     """Ejecuta un paso LLM, sube entrada/salida a Blob con ruta determinista y publica el StepIn."""
+    if "demo_ticket" in job:
+        entrada = entrada | {"demo_ticket": job["demo_ticket"]}
     resultado = await ejecutar_paso(
         paso_id,
         entrada,

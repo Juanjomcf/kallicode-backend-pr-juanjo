@@ -111,6 +111,20 @@ tráfico. Un trabajo pendiente se podrá atender cuando el servicio vuelva a
 despertar. La ejecución con datos de clientes requiere aprobar el uso de su
 código y contenido con el proveedor elegido.
 
+### Demo grabada en Render sin una clave de LLM
+
+En un servicio de evaluación con datos sintéticos, usa `./start.sh` como
+**Docker Command** y agrega `KC_DEMO_GRABADA=true` en **Environment**. El
+contenedor inicia el proveedor grabado en la interfaz privada local y apunta
+los tres tiers a ese proveedor. Configura PostgreSQL, Redis, los pares JWT,
+la bóveda y Azure Blob como se indica arriba.
+
+Desde el portal de Vercel, crea el bug `Login fails with valid credentials`
+con la descripción `When I log in with correct credentials, the form returns 500.`.
+Comprueba que aparezcan la especificación y el Gate 1. La firma se puede
+verificar en la cadena de firmas del ticket. Las grabaciones cubren Triage
+y Diseño, y el worker pasa a Build al firmar.
+
 ## Estructura
 
 ```

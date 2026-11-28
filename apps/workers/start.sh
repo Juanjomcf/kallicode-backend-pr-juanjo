@@ -4,8 +4,13 @@ set -euo pipefail
 
 PORT="${PORT:-10000}"
 puerto_interno=8001
+puerto_demo=8082
 if [[ "$PORT" == "$puerto_interno" ]]; then
     echo "El puerto público de Render debe ser distinto del puerto interno 8001." >&2
+    exit 1
+fi
+if [[ "${KC_DEMO_GRABADA:-false}" == "true" && "$PORT" == "$puerto_demo" ]]; then
+    echo "El puerto público de Render debe ser distinto del puerto de demo 8082." >&2
     exit 1
 fi
 
@@ -22,16 +27,15 @@ detener() {
 trap detener EXIT
 trap 'exit 0' INT TERM
 
-# Las operaciones internas y /metrics quedan accesibles solo dentro del contenedor.
-uvicorn kallicode_api.main_interna:app --host 127.0.0.1 --port "$puerto_interno" --no-proxy-headers &
-pids+=("$!")
-python - "$puerto_interno" <<'PY'
+esperar_salud() {
+    python - "$1" "$2" <<'PY'
 import sys
 import time
 from urllib.error import URLError
 from urllib.request import urlopen
 
-url = f"http://127.0.0.1:{sys.argv[1]}/health"
+puerto, servicio = sys.argv[1:]
+url = f"http://127.0.0.1:{puerto}/health"
 limite = time.monotonic() + 30
 while time.monotonic() < limite:
     try:
@@ -40,14 +44,32 @@ while time.monotonic() < limite:
                 sys.exit(0)
     except (URLError, TimeoutError):
         time.sleep(0.25)
-sys.exit("La API interna de Kallicode no arrancó dentro del plazo.")
+sys.exit(f"{servicio} no arrancó dentro del plazo.")
 PY
+}
+
+if [[ "${KC_DEMO_GRABADA:-false}" == "true" ]]; then
+    demo_url="http://127.0.0.1:${puerto_demo}/v1"
+    export KC_LLM_FLASH_BASE_URL="$demo_url" KC_LLM_FLASH_MODEL=demo-flash KC_LLM_FLASH_API_KEY=demo
+    export KC_LLM_PRO_BASE_URL="$demo_url" KC_LLM_PRO_MODEL=demo-pro KC_LLM_PRO_API_KEY=demo
+    export KC_LLM_FABLE_BASE_URL="$demo_url" KC_LLM_FABLE_MODEL=demo-fable KC_LLM_FABLE_API_KEY=demo
+    export KC_LLM_FABLE_PROTOCOLO=anthropic KC_PERSISTIR_TIER_FABLE=true
+
+    uvicorn llm_demo:app --app-dir demo_llm --host 127.0.0.1 --port "$puerto_demo" --no-proxy-headers &
+    pids+=("$!")
+    esperar_salud "$puerto_demo" "El proveedor grabado"
+fi
+
+# Las operaciones internas y /metrics quedan accesibles solo dentro del contenedor.
+uvicorn kallicode_api.main_interna:app --host 127.0.0.1 --port "$puerto_interno" --no-proxy-headers &
+pids+=("$!")
+esperar_salud "$puerto_interno" "La API interna de Kallicode"
 
 python -m kallicode_workers.main &
 pids+=("$!")
 uvicorn kallicode_api.main:app --host 0.0.0.0 --port "$PORT" &
 pids+=("$!")
 
-# Render debe reiniciar el conjunto si se detiene cualquiera de los tres procesos.
+# Render debe reiniciar el conjunto si se detiene alguno de los procesos.
 wait -n "${pids[@]}" || true
 exit 1

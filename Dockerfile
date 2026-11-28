@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY apps ./apps
 COPY packages ./packages
+COPY tests/e2e/llm_demo.py ./demo_llm/llm_demo.py
+COPY tests/e2e/grabaciones/ ./demo_llm/grabaciones/
 
 # Copiamos el script de arranque para que exista dentro del contenedor
 COPY apps/workers/start.sh ./start.sh

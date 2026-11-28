@@ -49,6 +49,9 @@ PY
 }
 
 if [[ "${KC_DEMO_GRABADA:-false}" == "true" ]]; then
+    # La demo comparte un pooler pequeño y Redis espera hasta dos segundos por mensajes.
+    export KC_DB_POOL_SIZE="${KC_DB_POOL_SIZE:-2}" KC_DB_POOL_MAX_OVERFLOW="${KC_DB_POOL_MAX_OVERFLOW:-0}"
+    export KC_HEALTH_TIMEOUT_S="${KC_HEALTH_TIMEOUT_S:-5}"
     demo_url="http://127.0.0.1:${puerto_demo}/v1"
     export KC_LLM_FLASH_BASE_URL="$demo_url" KC_LLM_FLASH_MODEL=demo-flash KC_LLM_FLASH_API_KEY=demo
     export KC_LLM_PRO_BASE_URL="$demo_url" KC_LLM_PRO_MODEL=demo-pro KC_LLM_PRO_API_KEY=demo

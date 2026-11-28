@@ -99,8 +99,10 @@ async def _init_engines() -> None:
 
         _engine_app = create_async_engine(
             settings.database_url,
-            pool_size=10,
-            max_overflow=20,
+            pool_size=settings.db_pool_size or 10,
+            max_overflow=(
+                20 if settings.db_pool_max_overflow is None else settings.db_pool_max_overflow
+            ),
             # Sin pre-ping (KC-CM-11-6): costaba 3 viajes por petición (BEGIN; ; ROLLBACK). Lo
             # sustituyen, sin viajes: la comprobación local al sacar la conexión del pool
             # (_descartar_cerradas), el reintento de la primera sentencia en sesion_tenant y
@@ -125,8 +127,10 @@ async def _init_engines() -> None:
 
         _engine_admin = create_async_engine(
             settings.database_url_admin,
-            pool_size=5,
-            max_overflow=10,
+            pool_size=settings.db_pool_size or 5,
+            max_overflow=(
+                10 if settings.db_pool_max_overflow is None else settings.db_pool_max_overflow
+            ),
             pool_pre_ping=True,
         )
 
@@ -171,8 +175,10 @@ async def _maker_worker() -> async_sessionmaker[AsyncSession]:
                 )
             engine = create_async_engine(
                 settings.database_url_worker,
-                pool_size=5,
-                max_overflow=10,
+                pool_size=settings.db_pool_size or 5,
+                max_overflow=(
+                    10 if settings.db_pool_max_overflow is None else settings.db_pool_max_overflow
+                ),
                 pool_pre_ping=True,
             )
             _sessionmaker_worker = async_sessionmaker(engine, expire_on_commit=False)

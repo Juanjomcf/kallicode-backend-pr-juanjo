@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://kallicode_app:dev@localhost:5432/kallicode"
     database_url_admin: str | None = None
     database_url_worker: str | None = None
+    db_pool_size: int | None = Field(default=None, ge=1)
+    db_pool_max_overflow: int | None = Field(default=None, ge=0)
 
     # Broker / caché
     redis_url: str = "redis://localhost:6379/0"

@@ -70,9 +70,9 @@ KC_PERSISTIR_TIER_FABLE=true uv run uvicorn kallicode_api.main_interna:app --hos
 make workers-demo
 ```
 
-En el portal, crea un ticket de prueba sobre un fallo de inicio de sesión.
-El proveedor usa respuestas sintéticas grabadas para generar la spec y
-llegar a Gate 1. Termina la demo cuando aparezcan la spec y el gate.
+Usa el ticket sintético de inicio de sesión descrito abajo. Firma Gate 1 con
+la alternativa A para que la demo avance a Build y publique la evidencia
+simulada de QA en Gate 2.
 
 ### Portal en Vercel con un pipeline alojado en Render
 
@@ -121,9 +121,11 @@ la bóveda y Azure Blob como se indica arriba.
 
 Desde el portal de Vercel, crea el bug `Login fails with valid credentials`
 con la descripción `When I log in with correct credentials, the form returns 500.`.
-Comprueba que aparezcan la especificación y el Gate 1. La firma se puede
-verificar en la cadena de firmas del ticket. Las grabaciones cubren Triage
-y Diseño, y el worker pasa a Build al firmar.
+Cuando aparezca la especificación, firma Gate 1 con la alternativa A. Build
+genera un diff para el archivo sintético `src/auth.py`; el repositorio
+conectado queda fuera de este flujo. Abre **Evidencia QA** para verificar los
+dos resultados simulados y comprueba que **Gate 2** esté pendiente. La demo
+termina en ese punto.
 
 ## Estructura
 

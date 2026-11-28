@@ -70,7 +70,7 @@ demo-llm:
 	uv run uvicorn llm_demo:app --app-dir tests/e2e --host 127.0.0.1 --port 8082
 
 workers-demo:
-	KC_LLM_FLASH_BASE_URL=http://127.0.0.1:8082/v1 KC_LLM_FLASH_MODEL=demo-flash \
+	KC_DEMO_GRABADA=true KC_LLM_FLASH_BASE_URL=http://127.0.0.1:8082/v1 KC_LLM_FLASH_MODEL=demo-flash \
 	KC_LLM_PRO_BASE_URL=http://127.0.0.1:8082/v1 KC_LLM_PRO_MODEL=demo-pro \
 	KC_LLM_FABLE_BASE_URL=http://127.0.0.1:8082/v1 KC_LLM_FABLE_MODEL=demo-fable \
 	PYTHONPATH=packages/core/src:apps/workers/src uv run $(DOTENV_ARGS) python -m kallicode_workers.main

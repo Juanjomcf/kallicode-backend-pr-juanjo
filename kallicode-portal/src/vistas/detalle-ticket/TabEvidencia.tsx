@@ -27,6 +27,7 @@ export default function TabEvidencia({ numero }: { numero: string }) {
   if (!datos) return <SinDatos zona="evidencia" />;
   return (
     <>
+      {datos.regresion.demo_grabada && <p className="note">{t("te.demo_grabada")}</p>}
       <Desplazable etiqueta={t("reg.evidencia")}>
         <table className="kc" data-testid="detalle-ticket.evidencia.tabla">
           <thead>
@@ -57,17 +58,19 @@ export default function TabEvidencia({ numero }: { numero: string }) {
           </tbody>
         </table>
       </Desplazable>
-      <p className="note mt-10">
-        {t("te.regresion", {
-          ok: String(datos.regresion.dirigidos_ok),
-          total: String(datos.regresion.dirigidos),
-        })}
-        {" · "}
-        {t("te.suite_cliente", {
-          ok: String(datos.regresion.cliente_ok),
-          total: String(datos.regresion.suite_cliente),
-        })}
-      </p>
+      {!datos.regresion.demo_grabada && (
+        <p className="note mt-10">
+          {t("te.regresion", {
+            ok: String(datos.regresion.dirigidos_ok),
+            total: String(datos.regresion.dirigidos),
+          })}
+          {" · "}
+          {t("te.suite_cliente", {
+            ok: String(datos.regresion.cliente_ok),
+            total: String(datos.regresion.suite_cliente),
+          })}
+        </p>
+      )}
       {vencioEn !== null && dataUpdatedAt <= vencioEn && (
         <p className="aviso-box" role="status" data-testid="detalle-ticket.evidencia.renovando">
           {t("td.ev.vencido")}

@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 from typing import Any
 from urllib.parse import urlparse
 
+from kallicode_core.config import get_settings
 from kallicode_core.db import sesion_sistema, todos, uno
 from kallicode_core.grafo import GrafoCliente, grafo_cliente
 from kallicode_core.llm import ejecutar_paso
@@ -21,6 +22,7 @@ from ._comun import grafo_dict as _grafo_dict
 from ._comun import paso_dict as _paso_dict
 from ._comun import subir_artefacto as _subir_artefacto
 from .cliente_interno import ClienteInterno
+from .demo import ARCHIVO_DEMO, CONTENIDO_DEMO, validar_ticket_demo
 from .deploy import ejecutar_deploy
 from .qa import ejecutar_qa
 from .security import ejecutar_security
@@ -409,8 +411,10 @@ async def _cargar_spec_aprobada(job: dict[str, Any], ticket_id: str) -> dict[str
         spec = await uno(
             db,
             """
-            SELECT id, spec_md_ref, scope_paths, plan_tests, migraciones, adr_borrador
-              FROM core.specs
+            SELECT id, spec_md_ref, scope_paths, plan_tests, migraciones, adr_borrador,
+                   (SELECT alt_id FROM core.spec_alternatives
+                     WHERE spec_id = s.id AND tenant_id = s.tenant_id AND elegida) AS alternativa_elegida
+              FROM core.specs s
              WHERE tenant_id = :tenant_id AND ticket_id = :ticket_id
                AND estado = 'aprobada'
              ORDER BY version DESC LIMIT 1
@@ -457,6 +461,11 @@ async def ejecutar_build(
     contexto_job = job.get("contexto") or {}
     if not isinstance(contexto_job, dict):
         raise TypeError("El contexto del job debe ser un objeto JSON.")
+    demo = get_settings().demo_grabada
+    if demo:
+        validar_ticket_demo(ticket)
+        if spec["alternativa_elegida"] != "A":
+            raise ValueError("El parche grabado de la demo corresponde a la alternativa A.")
 
     gc = grafo or grafo_cliente()
     subgrafo = await gc.subgrafo_ticket(job["tenant_id"], ticket["numero"])
@@ -495,7 +504,7 @@ async def ejecutar_build(
                 f"build.plan propuso {paso['file']!r}, fuera de scope_paths; se requiere replan."
             )
 
-    archivos = contexto_job.get("archivos", {})
+    archivos = {ARCHIVO_DEMO: CONTENIDO_DEMO} if demo else contexto_job.get("archivos", {})
     if not isinstance(archivos, dict):
         archivos = {}
     diffs: list[tuple[str, str]] = []
@@ -584,7 +593,7 @@ async def ejecutar_build(
         if "test" in PurePosixPath(ruta).parts or PurePosixPath(ruta).name.startswith("test_"):
             tests += altas + bajas
 
-    pr_url = contexto_job.get("pr_url") or ticket.get("pr_url")
+    pr_url = None if demo else (contexto_job.get("pr_url") or ticket.get("pr_url"))
     if pr_url:
         parsed = urlparse(pr_url)
         if parsed.scheme not in {"https", "http"} or not parsed.netloc:

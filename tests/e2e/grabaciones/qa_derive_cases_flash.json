@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "criterion_id": "AC-1",
+      "name": "Login with valid credentials",
+      "steps": ["Submit valid credentials"],
+      "expected": "HTTP 200",
+      "kind": "happy_path"
+    },
+    {
+      "criterion_id": "AC-2",
+      "name": "Login with invalid credentials",
+      "steps": ["Submit invalid credentials"],
+      "expected": "HTTP 401",
+      "kind": "failure_mode"
+    }
+  ]
+}

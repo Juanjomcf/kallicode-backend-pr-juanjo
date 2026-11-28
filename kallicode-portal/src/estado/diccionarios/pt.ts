@@ -305,6 +305,7 @@ const pt: Record<string, string> = {
   "te.falla": "FALHA",
   "te.flaky": "INSTÁVEL",
   "te.regresion": "Regressão dirigida: {ok}/{total}",
+  "te.demo_grabada": "Evidência de demonstração com resultados simulados.",
   "te.suite_cliente": "suíte do cliente: {ok}/{total}",
   "ts.severidad": "Severidade",
   "ts.hallazgo": "Achado",

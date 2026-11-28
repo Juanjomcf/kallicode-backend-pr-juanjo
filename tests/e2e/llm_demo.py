@@ -1,4 +1,4 @@
-"""Proveedor HTTP local de respuestas grabadas para la demo hasta Gate 1."""
+"""Proveedor HTTP local de respuestas grabadas para la demo hasta Gate 2."""
 
 from pathlib import Path
 from typing import Literal
@@ -21,6 +21,11 @@ _RESPUESTAS = {
         ("design.alternatives", "pro"),
         ("design.adversarial_review", "fable"),
         ("design.compile", "flash"),
+        ("build.plan", "pro"),
+        ("build.diff", "flash"),
+        ("build.selfreview", "fable"),
+        ("qa.derive_cases", "flash"),
+        ("qa.results_digest", "flash"),
     )
 }
 
@@ -44,7 +49,7 @@ def _respuesta(system: str, tier: str) -> str:
     for (paso, tier_grabado), respuesta in _RESPUESTAS.items():
         if tier == tier_grabado and system.startswith(PLANTILLAS[paso]["system"]):
             return respuesta
-    raise HTTPException(422, "La demo solo cubre Triage y Diseño hasta Gate 1.")
+    raise HTTPException(422, "La demo cubre Triage, Diseño, Build y QA hasta Gate 2.")
 
 
 @app.get("/health")

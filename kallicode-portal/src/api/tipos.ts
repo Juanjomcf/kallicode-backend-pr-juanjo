@@ -240,6 +240,7 @@ export const EvidenciaEsquema = z.object({
     }),
   ),
   regresion: z.object({
+    demo_grabada: z.boolean().optional(),
     dirigidos: z.number(),
     dirigidos_ok: z.number(),
     suite_cliente: z.number(),

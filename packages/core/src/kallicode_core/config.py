@@ -112,6 +112,7 @@ class Settings(BaseSettings):
     llm_umbral_confianza: float = 0.75
 
     persistir_tier_fable: bool = False
+    demo_grabada: bool = False
 
     # Realimentación del grafo desde tickets entregados (KC-CM-10-4)
     cm_realimentacion_habilitada: bool = True

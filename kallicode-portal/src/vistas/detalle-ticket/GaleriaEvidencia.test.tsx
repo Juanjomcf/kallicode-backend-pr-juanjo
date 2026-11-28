@@ -65,6 +65,20 @@ function contarPeticiones() {
 const url = (archivo: string, firma = "msw") =>
   `${BLOB}/evidencia/tk_1001/r1/${archivo}?sig=${firma}`;
 
+it("identifica los resultados simulados de la demo", async () => {
+  server.use(
+    http.get(RUTA, () =>
+      conEvidencias([], { regresion: { ...evidencia.regresion, demo_grabada: true } }),
+    ),
+  );
+  abrir();
+
+  expect(
+    await screen.findByText("Evidencia de demo con resultados simulados."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/Regresión dirigida:/)).not.toBeInTheDocument();
+});
+
 describe("galería con enlaces firmados", () => {
   it("agrupa por criterio la captura, el video y la traza de lo que falló", async () => {
     abrir();

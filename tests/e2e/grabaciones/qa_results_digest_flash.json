@@ -1,0 +1,8 @@
+{
+  "matrix": [
+    {"test_id": "AC-1", "status": "pass", "raw_failure": null},
+    {"test_id": "AC-2", "status": "pass", "raw_failure": null}
+  ],
+  "suites_summary": {"passed": 2, "failed": 0, "skipped": 0},
+  "flaky": []
+}

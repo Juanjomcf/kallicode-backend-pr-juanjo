@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from kallicode_core.config import get_settings
 from kallicode_core.db import sesion_sistema, todos, uno
 from kallicode_core.logging import log
 
 from ._comun import ejecutar_y_publicar, grafo_dict
 from .cliente_interno import ClienteInterno
+from .demo import validar_ticket_demo
 
 
 class MotorPruebas(Protocol):
@@ -51,13 +53,15 @@ def _motor_desde_contexto(job: dict[str, Any]) -> MotorPruebas:
     )
 
 
-async def _cargar_criterios(job: dict[str, Any]) -> list[dict[str, Any]]:
+async def _cargar_criterios(job: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     async with sesion_sistema() as db:
         spec = await uno(
             db,
-            """SELECT id FROM core.specs
-               WHERE tenant_id = :t AND ticket_id = :tk AND estado = 'aprobada'
-               ORDER BY version DESC LIMIT 1""",
+            """SELECT s.id, t.numero, t.titulo, t.descripcion
+                 FROM core.specs s
+                 JOIN core.tickets t ON t.id = s.ticket_id AND t.tenant_id = s.tenant_id
+                WHERE s.tenant_id = :t AND s.ticket_id = :tk AND s.estado = 'aprobada'
+                ORDER BY s.version DESC LIMIT 1""",
             {"t": job["tenant_id"], "tk": job["ticket_id"]},
         )
         if spec is None:
@@ -70,7 +74,7 @@ async def _cargar_criterios(job: dict[str, Any]) -> list[dict[str, Any]]:
                ORDER BY criterio_id""",
             {"t": job["tenant_id"], "s": spec["id"]},
         )
-    return criterios
+    return dict(spec), criterios
 
 
 async def ejecutar_qa(
@@ -84,11 +88,13 @@ async def ejecutar_qa(
     """Orquesta las 4 plantillas de QA y publica la evidencia."""
     tenant_id = job["tenant_id"]
     job_id = job["id"]
-    ticket_id = job["ticket_id"]
-
-    criterios = await _cargar_criterios(job)
+    ticket, criterios = await _cargar_criterios(job)
+    numero = ticket["numero"]
     if not criterios:
         raise ValueError("La spec no tiene criterios de aceptación para QA.")
+    demo = get_settings().demo_grabada
+    if demo:
+        validar_ticket_demo(ticket)
 
     contexto = job.get("contexto") or {}
     derivados = await ejecutar_y_publicar(
@@ -107,7 +113,20 @@ async def ejecutar_qa(
     if not casos:
         raise ValueError("qa.derive_cases no generó casos ejecutables.")
 
-    motor = motor or _motor_desde_contexto(job)
+    if demo:
+        motor = MotorPruebasNulo(
+            [],
+            {
+                "demo_grabada": True,
+                "dirigidos": 0,
+                "dirigidos_ok": 0,
+                "suite_cliente": 0,
+                "cliente_ok": 0,
+            },
+            [],
+        )
+    else:
+        motor = motor or _motor_desde_contexto(job)
     crudo = await motor.ejecutar(casos, tenant_id=tenant_id)
 
     digerido = await ejecutar_y_publicar(
@@ -148,9 +167,7 @@ async def ejecutar_qa(
 
     fallos = [m for m in matriz if m.get("status") == "fail"]
     if fallos:
-        sub = await (grafo or _grafo_por_defecto()).subgrafo_ticket(
-            tenant_id, job.get("ticket_numero") or ticket_id
-        )
+        sub = await (grafo or _grafo_por_defecto()).subgrafo_ticket(tenant_id, numero)
         diagnostico = await ejecutar_y_publicar(
             "qa.failure_diagnosis",
             {
@@ -181,7 +198,6 @@ async def ejecutar_qa(
             )
             return None
 
-    numero = job.get("ticket_numero") or ticket_id
     await cliente.publicar_evidencia(
         numero=numero,
         tenant_id=tenant_id,

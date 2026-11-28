@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from pathlib import Path
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -12,7 +11,6 @@ from kallicode_api.servicios import boveda
 from kallicode_core.db import sesion_sistema
 from sqlalchemy import text
 
-GRABACIONES = Path(__file__).parent / "grabaciones"
 SECRETO_WEBHOOK = "secreto-test-e2e-kc-be-06-6"  # pragma: allowlist secret - secreto sintético exclusivo de pruebas
 
 
@@ -147,6 +145,8 @@ async def servicios_grabados(monkeypatch):
     from . import llm_demo
 
     monkeypatch.setattr(get_settings(), "persistir_tier_fable", True)
+    monkeypatch.setattr(get_settings(), "demo_grabada", True)
+    monkeypatch.setattr(get_settings(), "llm_fable_protocolo", "anthropic")
     monkeypatch.setattr(llm_cliente, "_circuitos", {})
     llamadas = []
     transporte_llm = llm_cliente._llamar
@@ -156,16 +156,12 @@ async def servicios_grabados(monkeypatch):
         assert len(candidatos) == 1, candidatos
         paso = candidatos[0]
         llamadas.append((paso, cfg.tier.value))
-        if paso.startswith(("triage.", "design.")):
-            return await transporte_llm(
-                demo,
-                replace(cfg, base_url="http://test/v1", modelo=f"demo-{cfg.tier.value}"),
-                system,
-                user,
-            )
-        archivo = GRABACIONES / f"{paso.replace('.', '_')}_{cfg.tier.value}.json"
-        salida = archivo.read_text()
-        return salida, 64, 32
+        return await transporte_llm(
+            demo,
+            replace(cfg, base_url="http://test/v1", modelo=f"demo-{cfg.tier.value}"),
+            system,
+            user,
+        )
 
     monkeypatch.setattr(llm_cliente, "_llamar", proveedor_grabado)
     monkeypatch.setattr(etapas, "grafo_cliente", GrafoClienteDoble)

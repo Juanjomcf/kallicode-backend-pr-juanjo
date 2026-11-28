@@ -1,4 +1,4 @@
-"""Test E2E del pipeline hasta el Gate 1 firmado (KC-BE-06-6)."""
+"""Test E2E del pipeline de demo hasta Gate 2 (KC-BE-06-6)."""
 
 from __future__ import annotations
 
@@ -327,19 +327,22 @@ async def test_pipeline_hasta_gate1(
 
     # Build se habilita exclusivamente después de firmar Gate 1.
     await comprobar("build")
-    async with sesion_sistema() as db:
-        await db.execute(
-            text("UPDATE core.jobs SET contexto = contexto || CAST(:ctx AS jsonb) WHERE id=:j"),
-            {
-                "j": job_id,
-                "ctx": json.dumps(
-                    {"archivos": {"src/auth.py": "def login(user, pwd):\n    return True\n"}}
-                ),
-            },
-        )
     await ejecutar("build")
     esperados.update({"build.plan": "pro", "build.diff.1": "flash", "build.selfreview": "fable"})
     await comprobar("qa")
+    await ejecutar("qa")
+    esperados.update({"qa.derive_cases": "flash", "qa.results_digest": "flash"})
+    await comprobar("gate2")
+    evidencia = await client.get(
+        f"/api/v1/tickets/{ticket_row['numero']}/evidence",
+        headers={"Authorization": f"Bearer {jwt_aprobador}"},
+    )
+    assert evidencia.status_code == 200, evidencia.text
+    assert evidencia.json()["regresion"]["demo_grabada"] is True
+    assert {m["criterio_id"]: m["resultado"] for m in evidencia.json()["matriz"]} == {
+        "AC-1": "pasa",
+        "AC-2": "pasa",
+    }
     assert servicios_grabados.llamadas == [
         (p.replace("build.diff.1", "build.diff"), t) for p, t in esperados.items()
     ]

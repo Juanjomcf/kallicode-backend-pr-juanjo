@@ -304,6 +304,7 @@ const en: Record<string, string> = {
   "te.falla": "FAIL",
   "te.flaky": "FLAKY",
   "te.regresion": "Targeted regression: {ok}/{total}",
+  "te.demo_grabada": "Demo evidence with simulated test results.",
   "te.suite_cliente": "client suite: {ok}/{total}",
   "ts.severidad": "Severity",
   "ts.hallazgo": "Finding",

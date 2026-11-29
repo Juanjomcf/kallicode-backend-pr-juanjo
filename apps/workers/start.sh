@@ -48,10 +48,13 @@ sys.exit(f"{servicio} no arrancó dentro del plazo.")
 PY
 }
 
+worker=(python -m kallicode_workers.main)
 if [[ "${KC_DEMO_GRABADA:-false}" == "true" ]]; then
     # La demo comparte un pooler pequeño y Redis espera hasta dos segundos por mensajes.
     export KC_DB_POOL_SIZE="${KC_DB_POOL_SIZE:-2}" KC_DB_POOL_MAX_OVERFLOW="${KC_DB_POOL_MAX_OVERFLOW:-0}"
     export KC_HEALTH_TIMEOUT_S="${KC_HEALTH_TIMEOUT_S:-5}"
+    # Dos locks de sesión pueden coincidir: reserva y un trabajo programado.
+    worker=(env KC_DB_POOL_SIZE=3 "${worker[@]}")
     demo_url="http://127.0.0.1:${puerto_demo}/v1"
     export KC_LLM_FLASH_BASE_URL="$demo_url" KC_LLM_FLASH_MODEL=demo-flash KC_LLM_FLASH_API_KEY=demo
     export KC_LLM_PRO_BASE_URL="$demo_url" KC_LLM_PRO_MODEL=demo-pro KC_LLM_PRO_API_KEY=demo
@@ -68,7 +71,7 @@ uvicorn kallicode_api.main_interna:app --host 127.0.0.1 --port "$puerto_interno"
 pids+=("$!")
 esperar_salud "$puerto_interno" "La API interna de Kallicode"
 
-python -m kallicode_workers.main &
+"${worker[@]}" &
 pids+=("$!")
 uvicorn kallicode_api.main:app --host 0.0.0.0 --port "$PORT" &
 pids+=("$!")

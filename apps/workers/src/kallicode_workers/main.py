@@ -19,9 +19,11 @@ import os
 import signal
 import socket
 import traceback
+from contextlib import nullcontext
 from time import time
 
 from kallicode_core.comercial import redis_cliente
+from kallicode_core.config import get_settings
 from kallicode_core.db import sesion_sistema, valor
 from kallicode_core.logging import (
     bind_contexto,
@@ -255,6 +257,7 @@ async def _programado(
     nombre: str,
     funcion,
     intervalo_s: int,
+    turno: asyncio.Lock | None = None,
 ) -> None:
     """Ejecuta el trabajo únicamente cuando esta réplica es líder."""
     while not _parar.is_set():
@@ -262,7 +265,7 @@ async def _programado(
         bind_contexto(trace_id=f"cron_{nombre}")
 
         try:
-            async with con_lider(nombre) as es_lider:
+            async with turno if turno is not None else nullcontext(), con_lider(nombre) as es_lider:
                 if es_lider:
                     await funcion()
 
@@ -346,8 +349,10 @@ async def main() -> None:
         for stream, handler in _STREAMS.items()
     ]
 
+    # El pool pequeño de demo debe dejar una conexión para el trabajo bajo el lock.
+    turno_cron = asyncio.Lock() if get_settings().demo_grabada else None
     tareas += [
-        asyncio.create_task(_programado(nombre, funcion, intervalo))
+        asyncio.create_task(_programado(nombre, funcion, intervalo, turno_cron))
         for nombre, funcion, intervalo in _PROGRAMADOS
     ]
 

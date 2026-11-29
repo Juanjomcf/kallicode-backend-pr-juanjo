@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -232,6 +233,7 @@ async def test_pipeline_hasta_gate1(
     assert job["estado"] == "pendiente_asignacion"
 
     from kallicode_workers.orquestador.bucle import procesar_job
+    from kallicode_workers.orquestador.reserva import reservar_siguiente
 
     esperados: dict[str, str] = {}
 
@@ -271,19 +273,34 @@ async def test_pipeline_hasta_gate1(
                     {"t": tenant_id},
                 )
             await _asignar_tenant(tenant_id)
-        async with sesion_sistema() as db:
-            if estado == "triage" and origen == "webhook":
-                await db.execute(
-                    text(
-                        "UPDATE core.jobs SET estado='triage' WHERE id=:j AND estado='pendiente_asignacion'"
-                    ),
-                    {"j": job_id},
-                )
-            reservado = await uno(db, "SELECT * FROM core.jobs WHERE id=:j", {"j": job_id})
-        assert reservado["estado"] == estado
-        if estado == "triage" and origen != "webhook":
-            assert reservado["linea"] == 1
-        await procesar_job(reservado, cliente_orquestador)
+        async with reservar_siguiente() as reservado:
+            if estado == "gate1":
+                assert reservado is None
+                return
+            assert reservado is not None and reservado["id"] == job_id
+            assert reservado["estado"] == estado
+            if estado == "build" and origen == "funcionalidad":
+                from kallicode_workers.lider import con_lider
+
+                cron_activo = asyncio.Event()
+                terminar_cron = asyncio.Event()
+
+                async def retener_lock_cron():
+                    async with con_lider("cron_e2e_gate2") as lider:
+                        assert lider
+                        cron_activo.set()
+                        await terminar_cron.wait()
+
+                async with asyncio.TaskGroup() as tareas:
+                    tareas.create_task(retener_lock_cron())
+                    try:
+                        async with asyncio.timeout(10):
+                            await cron_activo.wait()
+                            await procesar_job(reservado, cliente_orquestador)
+                    finally:
+                        terminar_cron.set()
+            else:
+                await procesar_job(reservado, cliente_orquestador)
 
     await comprobar("pendiente_asignacion")
     await ejecutar("triage")

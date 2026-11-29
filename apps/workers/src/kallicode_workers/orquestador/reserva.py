@@ -18,6 +18,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+from kallicode_core.config import get_settings
 from kallicode_core.db import conexion_sistema, sesion_sistema, todos, uno
 from kallicode_core.logging import log
 from sqlalchemy import text
@@ -39,6 +40,10 @@ async def reservar_siguiente() -> AsyncIterator[dict[str, Any] | None]:
 
     Uso: `async with reservar_siguiente() as job: ...`
     """
+    estados = _ESTADOS_RESERVABLES
+    if get_settings().demo_grabada:
+        # La demo publica su evidencia local; el Testing externo conserva su ruta habitual.
+        estados = (*estados, "qa")
     async with conexion_sistema() as lock_conn:
         async with sesion_sistema() as db:
             candidatos = await todos(
@@ -62,7 +67,7 @@ async def reservar_siguiente() -> AsyncIterator[dict[str, Any] | None]:
                     j.creado_en ASC
                 LIMIT :limite
             """,
-                {"estados": list(_ESTADOS_RESERVABLES), "limite": _MAX_CANDIDATOS},
+                {"estados": list(estados), "limite": _MAX_CANDIDATOS},
             )
 
         for candidato in candidatos:
@@ -86,7 +91,7 @@ async def reservar_siguiente() -> AsyncIterator[dict[str, Any] | None]:
                         """,
                         {
                             "id": candidato["id"],
-                            "estados": list(_ESTADOS_RESERVABLES),
+                            "estados": list(estados),
                         },
                     )
                     if fila is None:

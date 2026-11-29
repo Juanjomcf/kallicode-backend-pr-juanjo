@@ -5,31 +5,32 @@
  */
 import { useId, useState } from "react";
 
-import { usePestanaTicket } from "../../api/consultas";
+import type { Spec } from "../../api/tipos";
 import { useI18n } from "../../estado/i18n";
 import type { SolicitudFirma } from "./ModalFirma";
 import { MIN_COMENTARIO_CAMBIOS } from "./pestanas";
 
 interface Props {
-  numero: string;
   gate: number;
+  alternativas: Spec["alternativas"];
+  alternativa?: Spec["alternativas"][number];
+  alElegir: (id: string) => void;
   alSolicitar: (solicitud: SolicitudFirma) => void;
 }
 
-export default function PanelGate({ numero, gate, alSolicitar }: Props) {
+export default function PanelGate({
+  gate,
+  alternativas,
+  alternativa,
+  alElegir,
+  alSolicitar,
+}: Props) {
   const { t } = useI18n();
   const [comentario, setComentario] = useState("");
-  // null = aún no elegida: se propone la recomendada de la spec.
-  const [elegida, setElegida] = useState<string | null>(null);
   const idAlternativa = useId();
   const idComentario = useId();
   const idTitulo = useId();
-  // Misma consulta que la pestaña Spec: no se pide dos veces.
-  const { data: spec } = usePestanaTicket(numero, "spec", { habilitada: gate === 1 });
-  const alts = gate === 1 ? (spec?.alternativas ?? []) : [];
-  const conAlternativa = gate === 1 && alts.length > 1;
-  const alternativa = elegida ?? alts.find((a) => a.recomendada)?.id ?? "";
-  const elegidaAlt = alts.find((a) => a.id === alternativa);
+  const conAlternativa = gate === 1 && alternativas.length > 1;
 
   function aprobar() {
     alSolicitar({
@@ -37,12 +38,12 @@ export default function PanelGate({ numero, gate, alSolicitar }: Props) {
         accion: "approve",
         cuerpo: {
           comentario: comentario || undefined,
-          alternativa_id: conAlternativa ? alternativa : undefined,
+          alternativa_id: conAlternativa ? alternativa?.id : undefined,
         },
       },
       comentario,
       alternativa:
-        conAlternativa && elegidaAlt ? `${elegidaAlt.id} · ${elegidaAlt.titulo}` : undefined,
+        conAlternativa && alternativa ? `${alternativa.id} · ${alternativa.titulo}` : undefined,
     });
   }
 
@@ -62,11 +63,11 @@ export default function PanelGate({ numero, gate, alSolicitar }: Props) {
           <label htmlFor={idAlternativa}>{t("gate.alternativa")}</label>
           <select
             id={idAlternativa}
-            value={alternativa}
-            onChange={(e) => setElegida(e.target.value)}
+            value={alternativa?.id ?? ""}
+            onChange={(e) => alElegir(e.target.value)}
             data-testid="detalle-ticket.gate.alternativa"
           >
-            {alts.map((a) => (
+            {alternativas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.id} · {a.titulo}
               </option>

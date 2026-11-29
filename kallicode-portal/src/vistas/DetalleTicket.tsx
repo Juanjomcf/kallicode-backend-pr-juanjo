@@ -34,10 +34,20 @@ export default function DetalleTicket() {
   const { puedeHacer } = usePermiso();
   const nav = useNavigate();
   const { data: tk, error } = useTicket(numero);
+  const [pestana, setPestana] = useState<Pestana>("spec");
+  const gate = tk?.gate_pendiente ?? null;
+  const puedeFirmar = gate != null && puedeHacer({ tipo: "firmar-gate", gate });
+  const {
+    data: spec,
+    error: errorSpec,
+    isPending: cargandoSpec,
+  } = usePestanaTicket(numero, "spec", {
+    habilitada: tk != null && (pestana === "spec" || (gate === 1 && puedeFirmar)),
+  });
   const { data: evidencia } = usePestanaTicket(numero, "evidence", {
     habilitada: tk != null && ["qa", "security", "deploy", "produccion"].includes(tk.etapa),
   });
-  const [pestana, setPestana] = useState<Pestana>("spec");
+  const [eleccion, setEleccion] = useState<{ numero: string; version: number; id: string }>();
   // La firma se guarda aquí: el panel de gate desaparece al firmar y el modal debe seguir.
   const [firma, setFirma] = useState<{ gate: number; solicitud: SolicitudFirma } | null>(null);
   const id = useId();
@@ -50,8 +60,15 @@ export default function DetalleTicket() {
     );
   if (!tk) return <Cargando />;
 
-  const gate = tk.gate_pendiente;
-  const puedeFirmar = gate != null && puedeHacer({ tipo: "firmar-gate", gate });
+  const alternativas = spec?.alternativas ?? [];
+  const idElegido =
+    eleccion?.numero === numero && eleccion.version === spec?.version ? eleccion.id : undefined;
+  const alternativa =
+    gate === 1 && puedeFirmar
+      ? (alternativas.find((a) => a.id === idElegido) ??
+        alternativas.find((a) => a.recomendada) ??
+        alternativas[0])
+      : undefined;
   const puedeCancelar =
     puedeHacer({ tipo: "cancelar-ticket", creadorId: tk.reportado_por?.id ?? null }) &&
     !ETAPAS_SIN_CANCELACION.includes(tk.etapa);
@@ -72,7 +89,14 @@ export default function DetalleTicket() {
             // El panel recibe el foco con Tab cuando su contenido no tiene nada enfocable.
             tabIndex={0}
           >
-            {pestana === "spec" && <TabSpec numero={numero} />}
+            {pestana === "spec" && (
+              <TabSpec
+                datos={spec}
+                error={errorSpec}
+                cargando={cargandoSpec}
+                seleccionada={alternativa?.id}
+              />
+            )}
             {pestana === "evidence" && <TabEvidencia numero={numero} />}
             {pestana === "security" && <TabSeguridad numero={numero} />}
             {pestana === "usage" && <TabConsumo numero={numero} />}
@@ -81,12 +105,14 @@ export default function DetalleTicket() {
         </div>
 
         <div className="columna gap-14">
-          {/* La clave reinicia el panel (comentario, alternativa) al pasar a otro gate. */}
+          {/* La clave reinicia el comentario al cambiar de ticket o de gate. */}
           {puedeFirmar && gate && (
             <PanelGate
-              key={gate}
-              numero={numero}
+              key={`${numero}:${gate}`}
               gate={gate}
+              alternativas={alternativas}
+              alternativa={alternativa}
+              alElegir={(id) => spec && setEleccion({ numero, version: spec.version, id })}
               alSolicitar={(solicitud) => setFirma({ gate, solicitud })}
             />
           )}

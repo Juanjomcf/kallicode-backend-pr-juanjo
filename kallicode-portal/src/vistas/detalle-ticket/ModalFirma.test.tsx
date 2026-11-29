@@ -47,7 +47,20 @@ describe("aprobar", () => {
   it("antes de firmar muestra qué se firma y no envía nada", async () => {
     const enviadas = decisiones();
     const { usuario, panel } = await abrirPanel();
-    await usuario.selectOptions(within(panel).getByRole("combobox", { name: "Alternativa" }), "B");
+    const selector = within(panel).getByRole("combobox", { name: "Alternativa" });
+    const spec = within(screen.getByTestId("detalle-ticket.spec.contenido"));
+    const tarjetaA = spec.getByText("A · Tabla de convenios").closest(".card");
+    const tarjetaB = spec.getByText("B · Descuento por cliente").closest(".card");
+    expect(tarjetaA).toHaveClass("destacada");
+
+    await usuario.selectOptions(selector, "B");
+    expect(tarjetaA).not.toHaveClass("destacada");
+    expect(tarjetaB).toHaveClass("destacada");
+    await usuario.selectOptions(selector, "A");
+    expect(tarjetaB).not.toHaveClass("destacada");
+    expect(tarjetaA).toHaveClass("destacada");
+
+    await usuario.selectOptions(selector, "B");
     await usuario.type(within(panel).getByLabelText(/^Comentarios/), "Mejor por cliente");
 
     await usuario.click(within(panel).getByRole("button", { name: "✓ Aprobar" }));
@@ -74,7 +87,7 @@ describe("aprobar", () => {
 
     expect(await within(dialogo()).findByText("GATE 1 firmado.")).toBeInTheDocument();
     expect(within(dialogo()).getByTestId("detalle-ticket.firma.sello")).toHaveTextContent(
-      "9f2c4e7a1b3d5f60",
+      "9f2c4e7a1b3d5f60", // pragma: allowlist secret - sello ficticio del mock
     );
     expect(enviadas).toEqual([{ accion: "approve", cuerpo: { alternativa_id: "A" } }]);
     // El panel desapareció (ya no hay gate pendiente), pero el modal sigue con el resultado.

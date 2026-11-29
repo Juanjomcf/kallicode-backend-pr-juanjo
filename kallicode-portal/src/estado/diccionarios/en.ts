@@ -907,6 +907,7 @@ const en: Record<string, string> = {
   "adj.ticket": "Attachments",
   "adj.descargar": "Download",
   "adj.descargar_archivo": "Download {nombre}",
+  "sp.recomendada": "Recommended",
 };
 
 export default en;

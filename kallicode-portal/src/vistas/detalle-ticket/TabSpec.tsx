@@ -1,13 +1,19 @@
 /** Pestaña Spec: alternativas evaluadas, criterios Given/When/Then y alcance autorizado. */
-import { usePestanaTicket } from "../../api/consultas";
+import type { Spec } from "../../api/tipos";
 import Desplazable from "../../componentes/Desplazable";
 import { CajaError, Cargando } from "../../componentes/ui";
 import { useI18n } from "../../estado/i18n";
 import SinDatos from "./SinDatos";
 
-export default function TabSpec({ numero }: { numero: string }) {
+interface Props {
+  datos?: Spec | null;
+  error: Error | null;
+  cargando: boolean;
+  seleccionada?: string;
+}
+
+export default function TabSpec({ datos, error, cargando, seleccionada }: Props) {
   const { t } = useI18n();
-  const { data: datos, error, isPending: cargando } = usePestanaTicket(numero, "spec");
   if (cargando) return <Cargando />;
   if (error) return <CajaError error={error} />;
   if (!datos) return <SinDatos zona="spec" />;
@@ -19,16 +25,22 @@ export default function TabSpec({ numero }: { numero: string }) {
       <div>
         <b>{t("td.alt")}</b>
         <div className="grid2 mt-6">
-          {datos.alternativas.map((a) => (
-            <div key={a.id} className={a.elegida || a.recomendada ? "card destacada" : "card"}>
-              <b>
-                {a.id} · {a.titulo}
-              </b>
-              <p className="texto-tenue fs-12">
-                {a.descripcion} {a.recomendada && "✔"}
-              </p>
-            </div>
-          ))}
+          {datos.alternativas.map((a) => {
+            const resaltada = seleccionada === undefined ? a.elegida : seleccionada === a.id;
+            return (
+              <div
+                key={a.id}
+                className={resaltada ? "card destacada" : "card"}
+                aria-current={resaltada || undefined}
+              >
+                <b>
+                  {a.id} · {a.titulo}
+                </b>
+                <p className="texto-tenue fs-12">{a.descripcion}</p>
+                {a.recomendada && <p className="texto-tenue fs-12">{t("sp.recomendada")}</p>}
+              </div>
+            );
+          })}
         </div>
       </div>
       <div>

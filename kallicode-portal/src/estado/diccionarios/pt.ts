@@ -910,6 +910,7 @@ const pt: Record<string, string> = {
   "adj.ticket": "Anexos",
   "adj.descargar": "Baixar",
   "adj.descargar_archivo": "Baixar {nombre}",
+  "sp.recomendada": "Recomendada",
 };
 
 export default pt;

@@ -71,7 +71,7 @@ class ClienteInterno:
         contexto: dict[str, Any] | None = None,
     ) -> dict:
         """PATCH /jobs/{job_id}/state con clave de idempotencia por intento."""
-        clave = f"{job_id}:state:{intento}"
+        clave = f"{job_id}:state:{a}:{intento}"
         r = await self._http.patch(
             f"/jobs/{job_id}/state",
             json={"a": a, "motivo": motivo, "contexto": contexto},
@@ -221,6 +221,26 @@ class ClienteInterno:
             headers=await self._headers(tenant_id, clave),
         )
         return self._json(r, "publicar_preflight", numero=numero, destino=destino)
+
+    async def publicar_resultado_demo(
+        self,
+        *,
+        numero: str,
+        tenant_id: str,
+        mensaje: str,
+        intento: int,
+    ) -> dict:
+        r = await self._http.post(
+            f"/tickets/{numero}/deploy/result",
+            json={
+                "destino": "produccion",
+                "resultado": "exito",
+                "post_deploy": {"simulado": True},
+                "mensaje_reporter": mensaje,
+            },
+            headers=await self._headers(tenant_id, f"{numero}:deploy-demo:{intento}"),
+        )
+        return self._json(r, "publicar_resultado_demo", numero=numero)
 
     async def escalar(
         self,

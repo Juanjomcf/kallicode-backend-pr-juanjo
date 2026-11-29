@@ -1446,8 +1446,17 @@ async def preflight(
 
             # --- Condición 4: disponibilidad del pipeline del cliente ---
             r = comercial.redis_cliente()
-            pipeline_ok = await r.get(clave_tenant(svc.tenant_id, "pipeline", "disponible"))
-            if not pipeline_ok:
+            demo = get_settings().demo_grabada
+            if demo:
+                qa = await uno(
+                    db,
+                    """SELECT regresion FROM core.qa_runs WHERE ticket_id=:tk
+                       ORDER BY corrida DESC LIMIT 1""",
+                    {"tk": t["id"]},
+                )
+                if not qa or qa["regresion"].get("demo_grabada") is not True:
+                    faltantes.append("evidencia_qa_demo_no_disponible")
+            elif not await r.get(clave_tenant(svc.tenant_id, "pipeline", "disponible")):
                 faltantes.append("pipeline_cliente_no_disponible")
 
             veredicto = "go" if not faltantes else "no_go"
@@ -1456,7 +1465,11 @@ async def preflight(
                 svc.tenant_id,
                 evento="deploy_preflight",
                 etapa="deploy",
-                resumen=f"Preflight {datos.destino}: {veredicto}",
+                resumen=(
+                    f"Preflight de demo ({datos.destino}): {veredicto}"
+                    if demo
+                    else f"Preflight {datos.destino}: {veredicto}"
+                ),
                 actor_tipo="agente",
                 actor_id="deploy",
                 ticket_id=numero,
@@ -1499,6 +1512,10 @@ async def deploy_result(
     idempotency_key: str = Header(alias="Idempotency-Key"),
 ) -> dict[str, Any]:
     entregados: list[str] = []
+    simulado = datos.post_deploy.get("simulado") is True
+    if simulado != get_settings().demo_grabada:
+        raise conflicto("MODO_DEPLOY_INCORRECTO", "El resultado debe coincidir con el modo activo.")
+
     async with sesion_de(svc) as db:
 
         async def _ejecutar() -> dict[str, Any]:
@@ -1517,15 +1534,26 @@ async def deploy_result(
 
             t = await _ticket(db, svc.tenant_id, numero)
             if datos.resultado == "exito" and datos.destino == "produccion":
-                await db.execute(
+                actualizacion = await db.execute(
                     text(
                         """UPDATE core.jobs SET estado='produccion'
-                                          WHERE ticket_id=:tk AND estado NOT IN
+                                          WHERE ticket_id=:tk
+                                          AND (NOT :simulado OR estado='deploy')
+                                          AND estado NOT IN
                                                 ('produccion','cancelado','cerrado_duplicado')"""
                     ),
-                    {"tk": t["id"]},
+                    {"tk": t["id"], "simulado": simulado},
                 )
-                entregados.append(t["id"])
+                if simulado and actualizacion.rowcount != 1:
+                    raise conflicto("DEPLOY_NO_AUTORIZADO", "El ticket debe tener Gate 3 aprobado.")
+                if not simulado:
+                    entregados.append(t["id"])
+                titulo = "Demo completada" if simulado else "En producción"
+                mensaje = (
+                    datos.mensaje_reporter or "El despliegue simulado se completó."
+                    if simulado
+                    else datos.mensaje_reporter or "El cambio está en producción."
+                )
                 watchers = await todos(
                     db,
                     """SELECT user_id FROM core.ticket_watchers
@@ -1542,8 +1570,8 @@ async def deploy_result(
                             "i": nuevo("nt"),
                             "t": svc.tenant_id,
                             "u": w["user_id"],
-                            "ti": f"En producción · {t['titulo']}",
-                            "c": datos.mensaje_reporter or "El cambio está en producción.",
+                            "ti": f"{titulo} · {t['titulo']}",
+                            "c": mensaje,
                             "tk": t["id"],
                         },
                     )
@@ -1553,7 +1581,11 @@ async def deploy_result(
                 svc.tenant_id,
                 evento="deploy_ejecutado",
                 etapa="deploy",
-                resumen=f"Deploy {datos.destino}: {datos.resultado}",
+                resumen=(
+                    f"Despliegue simulado: {datos.resultado}"
+                    if simulado
+                    else f"Deploy {datos.destino}: {datos.resultado}"
+                ),
                 actor_tipo="agente",
                 actor_id="deploy",
                 ticket_id=numero,

@@ -64,7 +64,7 @@ Detén la API interna y los workers anteriores antes de sustituirlos.
 make demo-llm
 
 # Terminal 2
-KC_PERSISTIR_TIER_FABLE=true uv run uvicorn kallicode_api.main_interna:app --host 127.0.0.1 --port 8001 --no-proxy-headers
+KC_DEMO_GRABADA=true KC_PERSISTIR_TIER_FABLE=true uv run uvicorn kallicode_api.main_interna:app --host 127.0.0.1 --port 8001 --no-proxy-headers
 
 # Terminal 3
 make workers-demo
@@ -72,7 +72,7 @@ make workers-demo
 
 Usa uno de los tickets sintéticos descritos abajo. Firma Gate 1 con
 la alternativa A para que la demo avance a Build y publique la evidencia
-simulada de QA en Gate 2.
+simulada de QA en Gate 2. Sigue el flujo de firmas de la demo descrito abajo.
 
 ### Portal en Vercel con un pipeline alojado en Render
 
@@ -130,7 +130,10 @@ Desde el portal de Vercel, crea un ticket sintético. Por ejemplo:
 La demo conserva el tipo e incorpora el título y la descripción a una
 especificación en español. Firma Gate 1 con la alternativa A para obtener
 un diff de un archivo sintético bajo `demo/`. Abre **Evidencia QA** para
-revisar los resultados simulados. La demo termina con **Gate 2 pendiente**.
+revisar los resultados simulados. Firma **Gate 2** para pasar por Seguridad
+simulada y la revisión previa al despliegue. En **Gate 3**, firma con la
+cuenta de Arquitecto (`arquitecto@demo.kallicode.dev` en los datos semilla).
+El portal muestra **Despliegue simulado** y el ticket libera su línea.
 
 ## Estructura
 

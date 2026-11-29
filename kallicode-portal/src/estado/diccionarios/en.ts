@@ -572,6 +572,8 @@ const en: Record<string, string> = {
   "hdr.idioma": "Language",
   "hdr.notificaciones": "{n} unread notifications",
   "td.pipeline": "Pipeline stages",
+  "td.pipeline_simulado": "Demo with simulated tests, security review, and deployment.",
+  "td.produccion_simulada": "Simulated deployment",
   "td.pestanas": "Ticket sections",
   "td.pr.abrir": "Open the pull request (new tab)",
   "gate.alternativa": "Alternative",

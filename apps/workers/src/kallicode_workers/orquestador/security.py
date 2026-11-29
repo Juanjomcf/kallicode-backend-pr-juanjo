@@ -14,13 +14,14 @@ from kallicode_core.logging import log
 
 from ._comun import ejecutar_y_publicar, grafo_dict
 from .cliente_interno import ClienteInterno
+from .demo import contexto_demo
 
 
 async def _cargar_ticket(job: dict[str, Any]) -> dict[str, Any]:
     async with sesion_sistema() as db:
         t = await uno(
             db,
-            """SELECT id, numero FROM core.tickets
+            """SELECT id, numero, tipo, titulo, descripcion FROM core.tickets
                WHERE id = :tk AND tenant_id = :t""",
             {"tk": job["ticket_id"], "t": job["tenant_id"]},
         )
@@ -40,6 +41,7 @@ async def ejecutar_security(
     tenant_id = job["tenant_id"]
     job_id = job["id"]
     ticket = await _cargar_ticket(job)
+    job = {**job, **contexto_demo(ticket)}
     contexto = job.get("contexto") or {}
 
     normalizado = await ejecutar_y_publicar(
@@ -58,9 +60,11 @@ async def ejecutar_security(
 
     from kallicode_core.grafo import grafo_cliente
 
-    gc = grafo or grafo_cliente()
-    sub = await gc.subgrafo_ticket(tenant_id, ticket["numero"])
-    grafo_ctx = grafo_dict(sub)
+    grafo_ctx = {}
+    if hallazgos:
+        gc = grafo or grafo_cliente()
+        sub = await gc.subgrafo_ticket(tenant_id, ticket["numero"])
+        grafo_ctx = grafo_dict(sub)
 
     veredictos: list[dict[str, Any]] = []
     for hallazgo in hallazgos:

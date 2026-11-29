@@ -1,4 +1,4 @@
-"""Proveedor HTTP local de respuestas grabadas para la demo hasta Gate 2."""
+"""Proveedor HTTP local de respuestas grabadas para el pipeline de demostración."""
 
 import json
 from difflib import unified_diff
@@ -29,6 +29,10 @@ _RESPUESTAS = {
         ("build.selfreview", "fable"),
         ("qa.derive_cases", "flash"),
         ("qa.results_digest", "flash"),
+        ("security.normalize", "flash"),
+        ("security.report", "flash"),
+        ("deploy.preflight_digest", "flash"),
+        ("deploy.changelog", "flash"),
     )
 }
 
@@ -143,6 +147,9 @@ def _personalizar(paso: str, respuesta: dict[str, Any], entrada: dict[str, Any])
         ]
     elif paso == "qa.results_digest":
         respuesta.update(matrix=entrada["flow_results"], suites_summary=entrada["ci_output"])
+    elif paso == "deploy.preflight_digest":
+        estado = entrada["pipeline_status"]
+        respuesta.update(verdict=estado["veredicto"], missing=estado["faltantes"])
     return respuesta
 
 
@@ -159,7 +166,7 @@ def _respuesta(system: str, tier: str, mensajes: list[Mensaje]) -> str:
                 )
             except (IndexError, KeyError, ValueError) as error:
                 raise HTTPException(422, "Faltan los datos del ticket en la demo.") from error
-    raise HTTPException(422, "La demo cubre Triage, Diseño, Build y QA hasta Gate 2.")
+    raise HTTPException(422, "No hay una respuesta grabada para este paso de la demo.")
 
 
 @app.get("/health")

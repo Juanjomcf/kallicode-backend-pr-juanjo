@@ -16,13 +16,14 @@ from kallicode_core.logging import log
 
 from ._comun import ejecutar_y_publicar, subir_artefacto
 from .cliente_interno import ClienteInterno
+from .demo import contexto_demo
 
 
 async def _cargar_ticket(job: dict[str, Any]) -> dict[str, Any]:
     async with sesion_sistema() as db:
         t = await uno(
             db,
-            """SELECT id, numero, titulo FROM core.tickets
+            """SELECT id, numero, tipo, titulo, descripcion FROM core.tickets
                WHERE id = :tk AND tenant_id = :t""",
             {"tk": job["ticket_id"], "t": job["tenant_id"]},
         )
@@ -42,8 +43,13 @@ async def ejecutar_deploy(
     tenant_id = job["tenant_id"]
     job_id = job["id"]
     ticket = await _cargar_ticket(job)
+    datos_demo = contexto_demo(ticket)
+    job = {**job, **datos_demo}
     contexto = job.get("contexto") or {}
     destino = contexto.get("destino", "staging")
+    cierre_demo = bool(datos_demo) and job["estado"] == "deploy"
+    if datos_demo:
+        destino = "produccion" if cierre_demo else "staging"
 
     preflight = await cliente.publicar_preflight(
         numero=ticket["numero"],
@@ -54,29 +60,30 @@ async def ejecutar_deploy(
     veredicto = preflight.get("veredicto", "no_go")
     faltantes = preflight.get("faltantes", [])
 
-    digest = await ejecutar_y_publicar(
-        "deploy.preflight_digest",
-        {
-            "gate_records": contexto.get("gate_records", {}),
-            "security_verdict": contexto.get("security_verdict", {}),
-            "pipeline_status": {"veredicto": veredicto, "faltantes": faltantes},
-        },
-        job=job,
-        cliente=cliente,
-        etapa="deploy",
-        intento=intento,
-    )
-    rollback_ref = digest.salida.get("rollback_plan_ref")
-    if rollback_ref:
-        await subir_artefacto(
-            job,
+    if not cierre_demo:
+        digest = await ejecutar_y_publicar(
+            "deploy.preflight_digest",
+            {
+                "gate_records": contexto.get("gate_records", {}),
+                "security_verdict": contexto.get("security_verdict", {}),
+                "pipeline_status": {"veredicto": veredicto, "faltantes": faltantes},
+            },
+            job=job,
+            cliente=cliente,
             etapa="deploy",
             intento=intento,
-            paso="deploy.preflight_digest",
-            nombre="rollback_plan.md",
-            contenido=str(rollback_ref),
-            content_type="text/markdown",
         )
+        rollback_ref = digest.salida.get("rollback_plan_ref")
+        if rollback_ref:
+            await subir_artefacto(
+                job,
+                etapa="deploy",
+                intento=intento,
+                paso="deploy.preflight_digest",
+                nombre="rollback_plan.md",
+                contenido=str(rollback_ref),
+                content_type="text/markdown",
+            )
 
     if veredicto != "go":
         log.warning(
@@ -85,9 +92,21 @@ async def ejecutar_deploy(
             tenant_id=tenant_id,
             faltantes=faltantes,
         )
+        if datos_demo:
+            raise ValueError(f"Preflight de demo incompleto: {', '.join(faltantes)}")
         return None
 
-    resultado_post = contexto.get("deploy_resultado", "exito")
+    if datos_demo and not cierre_demo:
+        await cliente.transicionar(
+            job_id=job_id,
+            tenant_id=tenant_id,
+            a="gate3",
+            motivo="preflight_demo_simulado",
+            intento=intento,
+        )
+        return None
+
+    resultado_post = "exito" if cierre_demo else contexto.get("deploy_resultado", "exito")
     if resultado_post == "anomalia" and contexto.get("anomalia"):
         await ejecutar_y_publicar(
             "deploy.anomaly",
@@ -103,7 +122,7 @@ async def ejecutar_deploy(
         )
 
     idioma = contexto.get("idioma", "es")
-    await ejecutar_y_publicar(
+    changelog = await ejecutar_y_publicar(
         "deploy.changelog",
         {
             "ticket": {"numero": ticket["numero"], "titulo": ticket["titulo"]},
@@ -116,6 +135,14 @@ async def ejecutar_deploy(
         etapa="deploy",
         intento=intento,
     )
+
+    if cierre_demo:
+        await cliente.publicar_resultado_demo(
+            numero=ticket["numero"],
+            tenant_id=tenant_id,
+            mensaje=changelog.salida["reporter_message_localized"],
+            intento=intento,
+        )
 
     log.info(
         "orquestador.deploy_completado",

@@ -1,0 +1,5 @@
+{
+  "verdict": "go",
+  "missing": [],
+  "rollback_plan_ref": "Plan simulado de reversión. En este escenario se restauraría la versión anterior del artefacto de prueba."
+}

@@ -18,6 +18,7 @@ SECRETO_WEBHOOK = "secreto-test-e2e-kc-be-06-6"  # pragma: allowlist secret - se
 async def seed_tenant_y_conexion():
     tenant_id = str(uuid.uuid4())
     user_id = f"u_{uuid.uuid4().hex[:8]}"
+    arquitecto_id = f"u_{uuid.uuid4().hex[:8]}"
     connection_id = f"cn_{uuid.uuid4().hex[:8]}"
     ruta_token = f"wh_{uuid.uuid4().hex[:16]}"
     plan_codigo = f"pro_e2e_{uuid.uuid4().hex[:12]}"
@@ -48,13 +49,20 @@ async def seed_tenant_y_conexion():
             """),
             {"id": f"sub_{uuid.uuid4().hex[:8]}", "t": tenant_id, "codigo": plan_codigo},
         )
-        # 4. Usuario aprobador (rol approver)
+        # 4. Firmantes para los tres gates
         await db.execute(
             text("""
                 INSERT INTO core.users (id, tenant_id, email, nombre, rol, estado)
-                VALUES (:id, :t, :email, 'Aprobador', 'approver', 'activo')
+                VALUES (:id, :t, :email, 'Aprobador', 'approver', 'activo'),
+                       (:arq, :t, :email_arq, 'Arquitecto', 'architect', 'activo')
             """),
-            {"id": user_id, "t": tenant_id, "email": f"{user_id}@{tenant_id[:8]}.test"},
+            {
+                "id": user_id,
+                "arq": arquitecto_id,
+                "t": tenant_id,
+                "email": f"{user_id}@{tenant_id[:8]}.test",
+                "email_arq": f"{arquitecto_id}@{tenant_id[:8]}.test",
+            },
         )
         # 5. Conexión (categoria ∈ {repositorio, tickets, cicd, database})
         await db.execute(
@@ -74,6 +82,7 @@ async def seed_tenant_y_conexion():
     yield {
         "tenant_id": tenant_id,
         "user_id": user_id,
+        "arquitecto_id": arquitecto_id,
         "connection_id": connection_id,
         "ruta_token": ruta_token,
     }

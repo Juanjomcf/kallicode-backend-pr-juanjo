@@ -42,8 +42,8 @@ async def reservar_siguiente() -> AsyncIterator[dict[str, Any] | None]:
     """
     estados = _ESTADOS_RESERVABLES
     if get_settings().demo_grabada:
-        # La demo publica su evidencia local; el Testing externo conserva su ruta habitual.
-        estados = (*estados, "qa")
+        # La demo ejecuta localmente las etapas que en producción dependen del cliente.
+        estados = (*estados, "qa", "security", "deploy_preflight", "deploy")
     async with conexion_sistema() as lock_conn:
         async with sesion_sistema() as db:
             candidatos = await todos(

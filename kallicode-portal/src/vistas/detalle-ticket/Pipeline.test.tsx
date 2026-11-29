@@ -46,4 +46,15 @@ describe("Pipeline", () => {
     expect(etapa("build")).toHaveAttribute("aria-current", "step");
     expect(screen.queryByText(/⛨ GATE/)).not.toBeInTheDocument();
   });
+
+  it("identifica como simulado el despliegue de la demo", () => {
+    render(
+      <Proveedores>
+        <Pipeline ticket={ticket({ etapa: "produccion", gate_pendiente: null })} simulada />
+      </Proveedores>,
+    );
+
+    expect(within(etapa("produccion")).getByText("Despliegue simulado")).toBeInTheDocument();
+    expect(screen.getByText(/revisión de seguridad y despliegue simulados/)).toBeInTheDocument();
+  });
 });

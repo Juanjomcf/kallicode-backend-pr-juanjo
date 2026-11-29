@@ -1,4 +1,4 @@
-"""Test E2E del pipeline de demo hasta Gate 2 (KC-BE-06-6)."""
+"""Test E2E del pipeline completo de demo (KC-BE-06-6)."""
 
 from __future__ import annotations
 
@@ -274,7 +274,7 @@ async def test_pipeline_hasta_gate1(
                 )
             await _asignar_tenant(tenant_id)
         async with reservar_siguiente() as reservado:
-            if estado == "gate1":
+            if estado in ("gate1", "gate2", "gate3"):
                 assert reservado is None
                 return
             assert reservado is not None and reservado["id"] == job_id
@@ -412,6 +412,54 @@ async def test_pipeline_hasta_gate1(
         "AC-1": "pasa",
         "AC-2": "pasa",
     }
+    await ejecutar("gate2")
+    ruta_ticket = f"/api/v1/tickets/{ticket_row['numero']}"
+    firma2 = await client.post(
+        f"{ruta_ticket}/gates/2/approve",
+        json={"comentario": "Evidencia simulada revisada"},
+        headers={"Authorization": f"Bearer {jwt_aprobador}"},
+    )
+    assert firma2.status_code == 200, firma2.text
+    await comprobar("security")
+    await ejecutar("security")
+    esperados.update({"security.normalize": "flash", "security.report": "flash"})
+    await comprobar("deploy_preflight")
+    await ejecutar("deploy_preflight")
+    esperados["deploy.preflight_digest"] = "flash"
+    await comprobar("gate3")
+    await ejecutar("gate3")
+    preflight_sin_firma = await cliente_orquestador.publicar_preflight(
+        numero=ticket_row["numero"], tenant_id=tenant_id, destino="produccion", intento=0
+    )
+    assert preflight_sin_firma == {"veredicto": "no_go", "faltantes": ["gate3"]}
+
+    sin_permiso = await client.post(
+        f"{ruta_ticket}/gates/3/approve",
+        json={"comentario": "Intento de aprobación"},
+        headers={"Authorization": f"Bearer {jwt_aprobador}"},
+    )
+    assert sin_permiso.status_code == 403, sin_permiso.text
+    jwt_arquitecto = emitir_access_token(datos["arquitecto_id"], tenant_id, "architect")
+    firma3 = await client.post(
+        f"{ruta_ticket}/gates/3/approve",
+        json={"comentario": "Aprobado para la demo"},
+        headers={"Authorization": f"Bearer {jwt_arquitecto}"},
+    )
+    assert firma3.status_code == 200, firma3.text
+    await comprobar("deploy")
+    await ejecutar("deploy")
+    esperados["deploy.changelog"] = "flash"
+    await comprobar("produccion")
+    detalle = await client.get(ruta_ticket, headers={"Authorization": f"Bearer {jwt_aprobador}"})
+    assert detalle.status_code == 200, detalle.text
+    assert detalle.json()["etapa"] == "produccion"
+    async with sesion_sistema() as db:
+        linea_ocupada = await uno(
+            db,
+            "SELECT numero FROM core.production_lines WHERE job_id=:j",
+            {"j": job_id},
+        )
+    assert linea_ocupada is None
     assert servicios_grabados.llamadas == [
         (p.replace("build.diff.1", "build.diff"), t) for p, t in esperados.items()
     ]
@@ -426,7 +474,10 @@ async def test_pipeline_hasta_gate1(
         "paso_llm",
         "spec_generada",
         "gate_firmado",
+        "deploy_ejecutado",
     }
+    cierre = next(e for e in eventos if e["evento"] == "deploy_ejecutado")
+    assert cierre["resumen"] == "Despliegue simulado: exito"
     evento_firma = next(e for e in eventos if e["evento"] == "gate_firmado")
     assert evento_firma["sello"] == firma["sello"]
     assert evento_firma["actor_id"] == user_id

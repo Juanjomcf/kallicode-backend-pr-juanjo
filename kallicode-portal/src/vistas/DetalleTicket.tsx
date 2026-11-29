@@ -8,7 +8,7 @@
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { useTicket, type Pestana } from "../api/consultas";
+import { usePestanaTicket, useTicket, type Pestana } from "../api/consultas";
 import { CajaError, Cargando } from "../componentes/ui";
 import { usePermiso } from "../estado/auth";
 import AvisoCola from "./detalle-ticket/AvisoCola";
@@ -33,6 +33,9 @@ export default function DetalleTicket() {
   const { puedeHacer } = usePermiso();
   const nav = useNavigate();
   const { data: tk, error } = useTicket(numero);
+  const { data: evidencia } = usePestanaTicket(numero, "evidence", {
+    habilitada: tk != null && ["qa", "security", "deploy", "produccion"].includes(tk.etapa),
+  });
   const [pestana, setPestana] = useState<Pestana>("spec");
   // La firma se guarda aquí: el panel de gate desaparece al firmar y el modal debe seguir.
   const [firma, setFirma] = useState<{ gate: number; solicitud: SolicitudFirma } | null>(null);
@@ -56,7 +59,7 @@ export default function DetalleTicket() {
     <div className="view" data-testid="detalle-ticket.vista.raiz">
       <Cabecera ticket={tk} />
       {tk.etapa === "en_cola_por_cuota" && <AvisoCola />}
-      <Pipeline ticket={tk} />
+      <Pipeline ticket={tk} simulada={evidencia?.regresion.demo_grabada === true} />
 
       <div className="grid2 detalle">
         <div className="card">

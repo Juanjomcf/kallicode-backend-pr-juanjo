@@ -581,6 +581,8 @@ const es: Record<string, string> = {
   "hdr.idioma": "Idioma",
   "hdr.notificaciones": "{n} notificaciones sin leer",
   "td.pipeline": "Etapas del pipeline",
+  "td.pipeline_simulado": "Demo con pruebas, revisión de seguridad y despliegue simulados.",
+  "td.produccion_simulada": "Despliegue simulado",
   "td.pestanas": "Secciones del ticket",
   "td.pr.abrir": "Abrir el pull request (pestaña nueva)",
   "gate.alternativa": "Alternativa",

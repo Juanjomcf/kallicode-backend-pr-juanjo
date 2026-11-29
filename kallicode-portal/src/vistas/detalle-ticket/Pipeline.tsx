@@ -4,7 +4,13 @@ import Desplazable from "../../componentes/Desplazable";
 import { useI18n } from "../../estado/i18n";
 import { ETAPAS_PIPE, GATE_DE_ETAPA } from "./pestanas";
 
-export default function Pipeline({ ticket }: { ticket: TicketDetalle }) {
+export default function Pipeline({
+  ticket,
+  simulada = false,
+}: {
+  ticket: TicketDetalle;
+  simulada?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <div className="card mb-16">
@@ -27,12 +33,15 @@ export default function Pipeline({ ticket }: { ticket: TicketDetalle }) {
               >
                 {esperando && <div className="gflag">⛨ GATE {gate}</div>}
                 <div className="bubble">{estado === "done" ? "✓" : i + 1}</div>
-                <div className="lbl">{t(`st.${e}`)}</div>
+                <div className="lbl">
+                  {t(simulada && e === "produccion" ? "td.produccion_simulada" : `st.${e}`)}
+                </div>
               </div>
             );
           })}
         </div>
       </Desplazable>
+      {simulada && <p className="note">{t("td.pipeline_simulado")}</p>}
     </div>
   );
 }

@@ -54,7 +54,7 @@ def _operaciones_publicadas():
     }
 
 
-def test_cobertura_de_80_operaciones_publicas():
+def test_cobertura_de_operaciones_publicas():
     rutas_reales = {
         (metodo, ruta)
         for ruta, operaciones in app_publica.openapi()["paths"].items()
@@ -62,7 +62,7 @@ def test_cobertura_de_80_operaciones_publicas():
         if metodo in METODOS_HTTP
     }
     assert rutas_reales == _operaciones_publicadas().keys()
-    assert len(rutas_reales) == 80
+    assert len(rutas_reales) == 82
 
 
 @pytest.fixture

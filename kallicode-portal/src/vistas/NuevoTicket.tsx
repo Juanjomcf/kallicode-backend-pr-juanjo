@@ -101,7 +101,7 @@ export default function NuevoTicket() {
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    if (subida.subiendo) return;
+    if (subida.subiendo || subida.conErrores) return;
     setIntentado(true);
     const primero = primeroConError(CAMPOS, locales);
     if (primero) {
@@ -309,7 +309,7 @@ export default function NuevoTicket() {
             </button>
             <button
               className="btn primary"
-              disabled={crearTicket.isPending || subida.subiendo}
+              disabled={crearTicket.isPending || subida.subiendo || subida.conErrores}
               data-testid="nuevo-ticket.formulario.enviar"
             >
               {t("nt.enviar")}

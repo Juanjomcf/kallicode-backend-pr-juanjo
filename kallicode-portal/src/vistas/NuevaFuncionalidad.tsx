@@ -128,7 +128,7 @@ export default function NuevaFuncionalidad() {
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    if (subida.subiendo) return;
+    if (subida.subiendo || subida.conErrores) return;
     setIntentado(true);
     const primero = primeroConError(campos, locales);
     if (primero) {
@@ -335,7 +335,7 @@ export default function NuevaFuncionalidad() {
             </button>
             <button
               className="btn primary"
-              disabled={crearFuncionalidad.isPending || subida.subiendo}
+              disabled={crearFuncionalidad.isPending || subida.subiendo || subida.conErrores}
               data-testid="nueva-funcionalidad.formulario.enviar"
             >
               {t("nf.enviar")}

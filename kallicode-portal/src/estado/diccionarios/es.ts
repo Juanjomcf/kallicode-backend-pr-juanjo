@@ -912,6 +912,12 @@ const es: Record<string, string> = {
     "Se borra lo escrito en el formulario y su borrador guardado. No se puede deshacer.",
   "borrador.seguir": "Seguir editando",
   "borrador.confirmar": "Descartar",
+  "adj.ayuda_demo": "Arrastra una captura o elígela desde tu equipo.",
+  "adj.limites_demo": "Demo · Hasta 10 capturas PNG o JPEG de 2 MB y 4 megapíxeles cada una.",
+  "adj.resolver_errores": "Reintenta o quita los archivos con error para poder enviar.",
+  "adj.ticket": "Archivos adjuntos",
+  "adj.descargar": "Descargar",
+  "adj.descargar_archivo": "Descargar {nombre}",
 };
 
 export default es;

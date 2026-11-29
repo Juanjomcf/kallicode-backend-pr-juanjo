@@ -5359,13 +5359,13 @@
         "validada": true
       },
       "core.ticket_attachments.att_confirmado_chk": {
-        "definicion": "CHECK (NOT confirmado OR escaneo = 'limpio'::text)",
+        "definicion": "CHECK (NOT confirmado OR (escaneo = ANY (ARRAY['limpio'::text, 'sanitizado'::text])))",
         "diferible": false,
         "diferida": false,
         "validada": true
       },
       "core.ticket_attachments.att_escaneo_chk": {
-        "definicion": "CHECK (escaneo = ANY (ARRAY['pendiente'::text, 'limpio'::text, 'infectado'::text]))",
+        "definicion": "CHECK (escaneo = ANY (ARRAY['pendiente'::text, 'limpio'::text, 'infectado'::text, 'sanitizado'::text]))",
         "diferible": false,
         "diferida": false,
         "validada": true
@@ -11503,7 +11503,8 @@
     "068_comentarios_modelo.sql": "9fd2ebe666711eee2ba50c258fa5c23f7a41360c409ecece130735131e2320de",
     "069_auditoria_rls.sql": "e566c6e4185e49cb7b358dcb98363e2b969c318b0fe004342ee3cf86cd7b96a5",
     "070_smoke_release.sql": "6f836fbd38364dad185cc5ee04c84e46f6a195ee35a623b89a0928b442fe7792",
-    "071_retiro_indices_no_usados.sql": "f4675f77aa39a2f26e28d7155230074269bb476f1ac28969a5f45092a0147c24"
+    "071_retiro_indices_no_usados.sql": "f4675f77aa39a2f26e28d7155230074269bb476f1ac28969a5f45092a0147c24",
+    "072_adjuntos_sanitizados_demo.sql": "d291651dff6c8130403872f71cc0adf0684b82714d634d615980a64b95d62c6b"
   },
   "version_formato": 1
 }

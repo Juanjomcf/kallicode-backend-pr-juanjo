@@ -9,7 +9,8 @@ from datetime import date
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, Query, Response
+from azure.core.exceptions import AzureError
+from fastapi import APIRouter, Depends, Query, Request, Response
 from kallicode_core import adjuntos as servicio_adjuntos
 from kallicode_core import comercial
 from kallicode_core.auditoria import registrar_evento
@@ -36,7 +37,7 @@ from sqlalchemy import text
 from kallicode_api.paginacion import paginar, parse_sort
 
 from ..deps import UsuarioActual, requiere_rol, sesion_de, usuario_actual
-from ..servicios import blob
+from ..servicios import adjuntos_demo, blob
 
 _SORT_TICKETS_COLUMNS = {
     "actualizado_en": "actualizado_en",
@@ -196,11 +197,12 @@ async def _validar_adjuntos(
              WHERE id = :a
                AND tenant_id = :t
                AND ticket_id IS NULL
+               AND deleted_at IS NULL
                AND confirmado = true
-               AND escaneo = 'limpio'
+               AND (escaneo = 'limpio' OR (:demo AND escaneo = 'sanitizado'))
              FOR UPDATE
             """,
-            {"a": adjunto_id, "t": tenant_id},
+            {"a": adjunto_id, "t": tenant_id, "demo": get_settings().demo_grabada},
         )
 
         if not fila:
@@ -844,6 +846,17 @@ async def detalle(
             {"tk": ticket["id"]},
         )
 
+        adjuntos = await todos(
+            db,
+            """
+            SELECT id, nombre_archivo, tamano_bytes
+              FROM core.ticket_attachments
+             WHERE tenant_id = :t AND ticket_id = :tk AND confirmado AND deleted_at IS NULL
+             ORDER BY creado_en, id
+            """,
+            {"t": usuario.tenant_id, "tk": ticket["id"]},
+        )
+
         job = await uno(
             db,
             """
@@ -896,6 +909,7 @@ async def detalle(
             "pr_url": ticket["pr_url"],
         },
         "visualizadores": watchers,
+        "adjuntos": adjuntos,
     }
 
 
@@ -1035,6 +1049,13 @@ async def actualizar(
     }
 
 
+@router.get("/attachments/config", summary="Consultar el modo de carga de adjuntos")
+async def configuracion_adjuntos(
+    usuario: UsuarioActual = Depends(requiere_rol(*ROLES_CREAN)),
+) -> dict[str, bool]:
+    return {"demo": get_settings().demo_grabada}
+
+
 @router.post(
     "/attachments",
     status_code=201,
@@ -1046,19 +1067,29 @@ async def presign(
 ) -> dict:
     settings = get_settings()
 
-    if datos.content_type not in _TIPOS_ADJUNTO:
+    tipos = adjuntos_demo.FORMATOS if settings.demo_grabada else _TIPOS_ADJUNTO
+    if datos.content_type not in tipos:
         raise AppError(
-            "TIPO_NO_PERMITIDO",
+            "IMAGEN_DEMO_INVALIDA" if settings.demo_grabada else "TIPO_NO_PERMITIDO",
             415,
-            "Tipo de archivo no permitido. Formatos aceptados: "
+            "La demo admite capturas PNG y JPEG."
+            if settings.demo_grabada
+            else "Tipo de archivo no permitido. Formatos aceptados: "
             "imágenes, video, PDF, DOCX, MD, TXT, CSV, ZIP.",
         )
 
-    if datos.tamano_bytes > settings.max_adjunto_bytes:
+    maximo = (
+        min(settings.max_adjunto_bytes, adjuntos_demo.MAX_BYTES)
+        if settings.demo_grabada
+        else settings.max_adjunto_bytes
+    )
+    if datos.tamano_bytes > maximo:
         raise AppError(
-            "ADJUNTO_DEMASIADO_GRANDE",
+            "IMAGEN_DEMO_GRANDE" if settings.demo_grabada else "ADJUNTO_DEMASIADO_GRANDE",
             413,
-            "El archivo supera el máximo de 25 MB.",
+            "La captura supera el límite de 2 MB de la demo."
+            if settings.demo_grabada
+            else "El archivo supera el máximo de 25 MB.",
         )
 
     async with sesion_de(usuario) as db:
@@ -1075,13 +1106,14 @@ async def presign(
 
         adjunto_id = nuevo("att")
         nombre_seguro = datos.nombre_archivo.replace("/", "_")
+        if settings.demo_grabada:
+            nombre_seguro = "captura.png" if datos.content_type == "image/png" else "captura.jpg"
         ref = f"{usuario.tenant_id}/adjuntos/{adjunto_id}/{nombre_seguro}"
 
-        url, expira = await asyncio.to_thread(
-            blob.url_subida,
-            ref,
-            datos.content_type,
-        )
+        carga: dict[str, str | bool] = {"via_api": True}
+        if not settings.demo_grabada:
+            url, expira = await asyncio.to_thread(blob.url_subida, ref, datos.content_type)
+            carga = {"upload_url": url, "expira_en": expira}
 
         await db.execute(
             text("""
@@ -1111,10 +1143,89 @@ async def presign(
 
     return {
         "adjunto_id": adjunto_id,
-        "upload_url": url,
-        "expira_en": expira,
+        **carga,
         "aviso": aviso,
     }
+
+
+@router.put(
+    "/attachments/{adjunto_id}/contenido",
+    status_code=204,
+    summary="Cargar captura de demo",
+    responses={
+        404: {"description": "Reserva inexistente o modo de demostración desactivado."},
+        413: {"description": "La captura supera su límite de tamaño."},
+        415: {"description": "Formato o dimensiones de captura inválidos."},
+        503: {"description": "Almacenamiento de adjuntos no disponible."},
+    },
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                tipo: {"schema": {"type": "string", "format": "binary"}}
+                for tipo in adjuntos_demo.FORMATOS
+            },
+        }
+    },
+)
+async def cargar_captura_demo(
+    adjunto_id: str,
+    request: Request,
+    usuario: UsuarioActual = Depends(requiere_rol(*ROLES_CREAN)),
+) -> None:
+    settings = get_settings()
+    if not settings.demo_grabada:
+        raise no_encontrado("La carga de demostración")
+
+    maximo = min(settings.max_adjunto_bytes, adjuntos_demo.MAX_BYTES)
+    contenido = bytearray()
+    async for bloque in request.stream():
+        if len(contenido) + len(bloque) > maximo:
+            raise AppError("IMAGEN_DEMO_GRANDE", 413, "La captura supera los 2 MB.")
+        contenido.extend(bloque)
+
+    async with sesion_de(usuario) as db:
+        await comercial.bloquear_storage(db, usuario.tenant_id)
+        params = {"a": adjunto_id, "t": usuario.tenant_id, "u": usuario.user_id}
+        adjunto = await uno(
+            db,
+            """
+            SELECT blob_ref, content_type, tamano_bytes, confirmado, escaneo
+              FROM core.ticket_attachments
+             WHERE id = :a AND tenant_id = :t AND subido_por = :u
+               AND ticket_id IS NULL AND deleted_at IS NULL
+             FOR UPDATE
+            """,
+            params,
+        )
+        if not adjunto:
+            raise no_encontrado("El archivo")
+        if adjunto["confirmado"] and adjunto["escaneo"] == "sanitizado":
+            return
+        if adjunto["confirmado"] or adjunto["content_type"] not in adjuntos_demo.FORMATOS:
+            raise AppError("IMAGEN_DEMO_INVALIDA", 415, "Elige una captura PNG o JPEG.")
+        if len(contenido) != adjunto["tamano_bytes"]:
+            raise AppError("VALIDACION_ENTRADA", 422, "El tamaño de la captura no coincide.")
+
+        tipo = adjunto["content_type"]
+        captura = await asyncio.to_thread(adjuntos_demo.recodificar, bytes(contenido), tipo)
+        if len(captura) > maximo:
+            raise AppError("IMAGEN_DEMO_GRANDE", 413, "La captura procesada supera el límite.")
+        await comercial.verificar_storage(db, usuario.tenant_id, len(captura) - len(contenido))
+        try:
+            await blob.subir_archivo_servidor(
+                adjunto["blob_ref"], captura, tipo, content_disposition="attachment"
+            )
+        except AzureError as exc:
+            raise dependencia_no_disponible("almacenamiento") from exc
+        await db.execute(
+            text("""
+                UPDATE core.ticket_attachments
+                   SET tamano_bytes = :n, confirmado = true, escaneo = 'sanitizado'
+                 WHERE id = :a AND tenant_id = :t
+            """),
+            {"a": adjunto_id, "t": usuario.tenant_id, "n": len(captura)},
+        )
 
 
 @router.post(
@@ -1164,6 +1275,7 @@ async def descargar(
              WHERE id = :a
                AND ticket_id = :tk
                AND tenant_id = :t
+               AND deleted_at IS NULL
             """,
             {
                 "a": adjunto_id,
@@ -1175,7 +1287,7 @@ async def descargar(
         if not adjunto:
             raise no_encontrado("El archivo")
 
-        if not adjunto["confirmado"] or adjunto["escaneo"] != "limpio":
+        if not adjunto["confirmado"] or adjunto["escaneo"] not in ("limpio", "sanitizado"):
             raise AppError(
                 "ADJUNTO_BLOQUEADO",
                 423,

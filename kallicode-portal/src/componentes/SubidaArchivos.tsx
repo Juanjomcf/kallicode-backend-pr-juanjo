@@ -5,7 +5,7 @@
  */
 import { useId, useRef, useState, type DragEvent } from "react";
 
-import { ACEPTA_ADJUNTOS } from "../api/adjuntos";
+import { ACEPTA_ADJUNTOS, ACEPTA_CAPTURAS_DEMO } from "../api/adjuntos";
 import { useFormato } from "../estado/formato";
 import { useI18n } from "../estado/i18n";
 import { sePuedeReintentar, type SubidaArchivos as Subida } from "../useSubidaArchivos";
@@ -46,7 +46,7 @@ export default function SubidaArchivos({ subida, etiqueta, ayuda, vista }: Props
         onDrop={soltar}
         data-testid={`${vista}.adjuntos.zona`}
       >
-        <p>{ayuda}</p>
+        <p>{subida.demo ? t("adj.ayuda_demo") : ayuda}</p>
         <button
           type="button"
           className="btn sm"
@@ -60,7 +60,7 @@ export default function SubidaArchivos({ subida, etiqueta, ayuda, vista }: Props
           id={idEntrada}
           type="file"
           multiple
-          accept={ACEPTA_ADJUNTOS}
+          accept={subida.demo ? ACEPTA_CAPTURAS_DEMO : ACEPTA_ADJUNTOS}
           hidden
           onChange={(e) => {
             if (e.target.files) subida.agregar(e.target.files);
@@ -69,7 +69,7 @@ export default function SubidaArchivos({ subida, etiqueta, ayuda, vista }: Props
           }}
           data-testid={`${vista}.adjuntos.entrada`}
         />
-        <p className="subida-info">{t("adj.limites")}</p>
+        <p className="subida-info">{t(subida.demo ? "adj.limites_demo" : "adj.limites")}</p>
       </div>
 
       {subida.adjuntos.length > 0 && (
@@ -83,7 +83,7 @@ export default function SubidaArchivos({ subida, etiqueta, ayuda, vista }: Props
                 {a.estado === "subiendo" && (
                   <progress
                     max={100}
-                    value={Math.round(a.progreso * 100)}
+                    value={subida.demo ? undefined : Math.round(a.progreso * 100)}
                     aria-label={t("adj.progreso", { nombre })}
                     data-testid={`${vista}.adjuntos.progreso`}
                   />
@@ -118,6 +118,7 @@ export default function SubidaArchivos({ subida, etiqueta, ayuda, vista }: Props
           })}
         </ul>
       )}
+      {subida.conErrores && <p className="subida-info">{t("adj.resolver_errores")}</p>}
     </div>
   );
 }

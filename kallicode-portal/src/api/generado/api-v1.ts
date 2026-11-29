@@ -845,6 +845,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets/attachments/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar el modo de carga de adjuntos */
+        get: operations["configuracion_adjuntos_api_v1_tickets_attachments_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tickets/attachments/{adjunto_id}/confirm": {
         parameters: {
             query?: never;
@@ -856,6 +873,23 @@ export interface paths {
         put?: never;
         /** Confirmar y analizar adjunto */
         post: operations["confirmar_adjunto_api_v1_tickets_attachments__adjunto_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/attachments/{adjunto_id}/contenido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cargar captura de demo */
+        put: operations["cargar_captura_demo_api_v1_tickets_attachments__adjunto_id__contenido_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1656,7 +1690,7 @@ export interface components {
         ErrorEnvelope: {
             error: {
                 /** @enum {string} */
-                codigo: "ADJUNTO_BLOQUEADO" | "ADJUNTO_DEMASIADO_GRANDE" | "ADJUNTO_NO_ENCONTRADO" | "ALMACENAMIENTO_AGOTADO" | "ALTERNATIVA_REQUERIDA" | "ANOMALIA_SIN_ANALISIS" | "ARTEFACTO_FALTANTE" | "AUTH_MULTIPLE_TENANTS" | "AUTH_PASSWORD_DEBIL" | "AUTH_TOKEN_AJENO" | "AUTH_TOKEN_RESET_INVALIDO" | "AUTH_TOKEN_REVOCADO" | "AUTODESACTIVACION" | "CANCELACION_TARDIA" | "CICLO_INVALIDO" | "CONEXION_DUPLICADA" | "CONEXION_EN_USO" | "CONFIG_PROVEEDOR" | "CREADOR_OBLIGATORIO" | "CREDENCIALES_INVALIDAS" | "DEPENDENCIA_NO_DISPONIBLE" | "ERROR_INTERNO" | "ETAPA_INCONSISTENTE" | "EVIDENCIA_ALTERADA" | "EVIDENCIA_FUERA_DE_ALCANCE" | "EVIDENCIA_NO_DISPONIBLE" | "EXPORTS_CONCURRENTES" | "FALLOS_SIN_ACEPTAR" | "FECHA_PASADA" | "FIRMA_INVALIDA" | "FIRMA_NO_AUTORIZADA" | "FUNCION_NO_DISPONIBLE" | "GATE_NO_ACTIVO" | "GATE_REQUERIDO" | "GRAFO_NO_DISPONIBLE" | "INVITACION_DUPLICADA" | "INVITACION_INVALIDA" | "JOBS_ACTIVOS" | "LIMITE_CREACION" | "LIMITE_USUARIOS_PLAN" | "LIMITE_VISUALIZADORES" | "LINEAS_EXCEDIDAS" | "LINEA_OCUPADA" | "LOC_INCONSISTENTES" | "MATRIZ_INCOMPLETA" | "MAX_ITERACIONES" | "NO_AUTENTICADO" | "ONBOARDING_INCOMPLETO" | "PASSWORD_ACTUAL_INCORRECTA" | "PAYLOAD_AUDITORIA_EXCEDIDO" | "PAYLOAD_EXCESIVO" | "PERMISOS_EXCESIVOS" | "PERMISO_DENEGADO" | "PLAN_NO_SUPERIOR" | "PRECONDICION_FALLIDA" | "PRECONDICION_GATE" | "PRECONDICION_REQUERIDA" | "QUOTA_LOC_AGOTADA" | "RANGO_EXCESIVO" | "RATE_LIMIT_EXCEDIDO" | "RECURSO_NO_ENCONTRADO" | "ROL_NO_AUTORIZADO" | "SCOPE_PROHIBIDO" | "SECURITY_NO_DISPONIBLE" | "SPEC_NO_DISPONIBLE" | "TICKET_REQUERIDO" | "TICKET_YA_EN_PIPELINE" | "TIMEZONE_INVALIDA" | "TIPO_NO_PERMITIDO" | "TRANSICION_INVALIDA" | "ULTIMO_ARQUITECTO" | "ULTIMO_OWNER" | "USUARIO_NO_ENCONTRADO" | "USUARIO_YA_EXISTE" | "VALIDACION_ENTRADA" | "VEREDICTO_INCONSISTENTE";
+                codigo: "ADJUNTO_BLOQUEADO" | "ADJUNTO_DEMASIADO_GRANDE" | "ADJUNTO_NO_ENCONTRADO" | "ALMACENAMIENTO_AGOTADO" | "ALTERNATIVA_REQUERIDA" | "ANOMALIA_SIN_ANALISIS" | "ARTEFACTO_FALTANTE" | "AUTH_MULTIPLE_TENANTS" | "AUTH_PASSWORD_DEBIL" | "AUTH_TOKEN_AJENO" | "AUTH_TOKEN_RESET_INVALIDO" | "AUTH_TOKEN_REVOCADO" | "AUTODESACTIVACION" | "CANCELACION_TARDIA" | "CICLO_INVALIDO" | "CONEXION_DUPLICADA" | "CONEXION_EN_USO" | "CONFIG_PROVEEDOR" | "CREADOR_OBLIGATORIO" | "CREDENCIALES_INVALIDAS" | "DEPENDENCIA_NO_DISPONIBLE" | "ERROR_INTERNO" | "ETAPA_INCONSISTENTE" | "EVIDENCIA_ALTERADA" | "EVIDENCIA_FUERA_DE_ALCANCE" | "EVIDENCIA_NO_DISPONIBLE" | "EXPORTS_CONCURRENTES" | "FALLOS_SIN_ACEPTAR" | "FECHA_PASADA" | "FIRMA_INVALIDA" | "FIRMA_NO_AUTORIZADA" | "FUNCION_NO_DISPONIBLE" | "GATE_NO_ACTIVO" | "GATE_REQUERIDO" | "GRAFO_NO_DISPONIBLE" | "IMAGEN_DEMO_GRANDE" | "IMAGEN_DEMO_INVALIDA" | "INVITACION_DUPLICADA" | "INVITACION_INVALIDA" | "JOBS_ACTIVOS" | "LIMITE_CREACION" | "LIMITE_USUARIOS_PLAN" | "LIMITE_VISUALIZADORES" | "LINEAS_EXCEDIDAS" | "LINEA_OCUPADA" | "LOC_INCONSISTENTES" | "MATRIZ_INCOMPLETA" | "MAX_ITERACIONES" | "NO_AUTENTICADO" | "ONBOARDING_INCOMPLETO" | "PASSWORD_ACTUAL_INCORRECTA" | "PAYLOAD_AUDITORIA_EXCEDIDO" | "PAYLOAD_EXCESIVO" | "PERMISOS_EXCESIVOS" | "PERMISO_DENEGADO" | "PLAN_NO_SUPERIOR" | "PRECONDICION_FALLIDA" | "PRECONDICION_GATE" | "PRECONDICION_REQUERIDA" | "QUOTA_LOC_AGOTADA" | "RANGO_EXCESIVO" | "RATE_LIMIT_EXCEDIDO" | "RECURSO_NO_ENCONTRADO" | "ROL_NO_AUTORIZADO" | "SCOPE_PROHIBIDO" | "SECURITY_NO_DISPONIBLE" | "SPEC_NO_DISPONIBLE" | "TICKET_REQUERIDO" | "TICKET_YA_EN_PIPELINE" | "TIMEZONE_INVALIDA" | "TIPO_NO_PERMITIDO" | "TRANSICION_INVALIDA" | "ULTIMO_ARQUITECTO" | "ULTIMO_OWNER" | "USUARIO_NO_ENCONTRADO" | "USUARIO_YA_EXISTE" | "VALIDACION_ENTRADA" | "VEREDICTO_INCONSISTENTE";
                 detalle?: {
                     [key: string]: unknown;
                 };
@@ -8590,6 +8624,138 @@ export interface operations {
             };
         };
     };
+    configuracion_adjuntos_api_v1_tickets_attachments_config_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Solicitud inválida. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No autenticado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Cuota agotada. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Permiso denegado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Recurso no encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflicto de estado. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Payload demasiado grande. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Tipo de contenido no permitido. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Límite de peticiones excedido. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error interno. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Dependencia no disponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     confirmar_adjunto_api_v1_tickets_attachments__adjunto_id__confirm_post: {
         parameters: {
             query?: never;
@@ -8723,6 +8889,141 @@ export interface operations {
                 };
             };
             /** @description Dependencia no disponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    cargar_captura_demo_api_v1_tickets_attachments__adjunto_id__contenido_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                adjunto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solicitud inválida. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No autenticado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Cuota agotada. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Permiso denegado. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Reserva inexistente o modo de demostración desactivado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflicto de estado. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description La captura supera su límite de tamaño. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Formato o dimensiones de captura inválidos. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Límite de peticiones excedido. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error interno. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Almacenamiento de adjuntos no disponible. */
             503: {
                 headers: {
                     [name: string]: unknown;

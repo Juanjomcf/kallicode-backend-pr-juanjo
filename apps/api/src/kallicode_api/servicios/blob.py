@@ -129,6 +129,8 @@ async def subir_archivo_servidor(
     ref: str,
     contenido: bytes,
     content_type: str = "text/csv",
+    *,
+    content_disposition: str | None = None,
 ) -> str:
     """Sube archivos desde el backend, incluidas exportaciones de auditoría."""
     settings = get_settings()
@@ -147,7 +149,9 @@ async def subir_archivo_servidor(
         await objeto.upload_blob(
             contenido,
             overwrite=True,
-            content_settings=ContentSettings(content_type=content_type),
+            content_settings=ContentSettings(
+                content_type=content_type, content_disposition=content_disposition
+            ),
         )
 
     return ref

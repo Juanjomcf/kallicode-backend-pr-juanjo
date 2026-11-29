@@ -11,6 +11,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { usePestanaTicket, useTicket, type Pestana } from "../api/consultas";
 import { CajaError, Cargando } from "../componentes/ui";
 import { usePermiso } from "../estado/auth";
+import AdjuntosTicket from "./detalle-ticket/AdjuntosTicket";
 import AvisoCola from "./detalle-ticket/AvisoCola";
 import BotonCancelar from "./detalle-ticket/BotonCancelar";
 import CadenaFirmas from "./detalle-ticket/CadenaFirmas";
@@ -91,6 +92,9 @@ export default function DetalleTicket() {
           )}
           <CadenaFirmas numero={numero} />
           <Resumen ticket={tk} />
+          {tk.adjuntos && tk.adjuntos.length > 0 && (
+            <AdjuntosTicket numero={numero} adjuntos={tk.adjuntos} />
+          )}
           <Visualizadores ticket={tk} />
           {puedeCancelar && <BotonCancelar numero={numero} alCancelar={() => nav("/tickets")} />}
         </div>

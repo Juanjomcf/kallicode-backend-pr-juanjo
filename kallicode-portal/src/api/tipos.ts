@@ -192,6 +192,15 @@ export const TicketDetalleEsquema = z.object({
     pr_url: z.string().nullable(),
   }),
   visualizadores: z.array(z.object({ id: z.string(), nombre: z.string() })),
+  adjuntos: z
+    .array(
+      z.object({
+        id: z.string(),
+        nombre_archivo: z.string(),
+        tamano_bytes: z.number(),
+      }),
+    )
+    .optional(),
 });
 export type TicketDetalle = z.infer<typeof TicketDetalleEsquema>;
 
@@ -332,14 +341,17 @@ export type Impacto = z.infer<typeof ImpactoEsquema>;
 export const TicketCreadoEsquema = z.object({ id: z.string(), etapa: EtapaEsquema });
 
 /**
- * POST /tickets/attachments: el contrato no tipa la respuesta (dict). El navegador sube
- * el archivo a `upload_url`, así que solo se acepta http(s).
+ * Reserva para el flujo de demo o para la subida directa a una URL firmada.
  */
-export const AdjuntoPresignEsquema = z.object({
-  adjunto_id: z.string(),
-  upload_url: z.url({ protocol: /^https?$/ }),
-  expira_en: z.string(),
-});
+export const AdjuntoPresignEsquema = z.union([
+  z.object({ adjunto_id: z.string(), via_api: z.literal(true) }),
+  z.object({
+    adjunto_id: z.string(),
+    via_api: z.undefined().optional(),
+    upload_url: z.url({ protocol: /^https?$/ }),
+    expira_en: z.string(),
+  }),
+]);
 export type AdjuntoPresign = z.infer<typeof AdjuntoPresignEsquema>;
 
 /* Respuestas de otras mutaciones: solo el campo que muestra la vista. */

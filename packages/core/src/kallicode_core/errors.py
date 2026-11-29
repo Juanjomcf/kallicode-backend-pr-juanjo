@@ -66,6 +66,14 @@ CATALOGO_ERRORES: Final[dict[str, dict[str, object]]] = {
         "http": 415,
         "descripcion": "El tipo de contenido no está permitido.",
     },
+    "IMAGEN_DEMO_INVALIDA": {
+        "http": 415,
+        "descripcion": "La captura de demostración no tiene un formato o dimensiones válidas.",
+    },
+    "IMAGEN_DEMO_GRANDE": {
+        "http": 413,
+        "descripcion": "La captura de demostración supera su límite de tamaño.",
+    },
     "PAYLOAD_EXCESIVO": {
         "http": 413,
         "descripcion": "El payload supera el tamaño permitido.",

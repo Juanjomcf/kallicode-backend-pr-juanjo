@@ -308,7 +308,9 @@ async function pedir(
 ): Promise<unknown> {
   const traceId = nuevoTraceId();
   const cabeceras: Record<string, string> = { ...opciones.cabeceras, "X-Trace-Id": traceId };
-  if (cuerpo !== undefined) cabeceras["Content-Type"] = "application/json";
+  const binario = cuerpo instanceof Blob;
+  if (binario) cabeceras["Content-Type"] = cuerpo.type || "application/octet-stream";
+  else if (cuerpo !== undefined) cabeceras["Content-Type"] = "application/json";
   const tokenEnviado = almacen.leer()?.access;
   if (tokenEnviado) cabeceras["Authorization"] = `Bearer ${tokenEnviado}`;
 
@@ -317,7 +319,7 @@ async function pedir(
     {
       method: metodo,
       headers: cabeceras,
-      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+      body: binario ? cuerpo : cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
     },
     opciones.signal,
   );

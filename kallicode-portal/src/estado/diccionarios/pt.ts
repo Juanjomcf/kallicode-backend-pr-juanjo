@@ -904,6 +904,12 @@ const pt: Record<string, string> = {
     "O que você escreveu no formulário e o rascunho salvo são apagados. Não é possível desfazer.",
   "borrador.seguir": "Continuar editando",
   "borrador.confirmar": "Descartar",
+  "adj.ayuda_demo": "Arraste uma captura de tela ou escolha um arquivo no seu dispositivo.",
+  "adj.limites_demo": "Demo · Até 10 capturas PNG ou JPEG de 2 MB e 4 megapixels cada.",
+  "adj.resolver_errores": "Tente novamente ou remova os anexos com erros para enviar.",
+  "adj.ticket": "Anexos",
+  "adj.descargar": "Baixar",
+  "adj.descargar_archivo": "Baixar {nombre}",
 };
 
 export default pt;

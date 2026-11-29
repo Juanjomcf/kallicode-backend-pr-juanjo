@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { Blob as BlobNode, File as FileNode } from "node:buffer";
 import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -99,6 +100,41 @@ describe("subida de un adjunto", () => {
     await waitFor(() => expect(screen.getAllByText(/Subido/)).toHaveLength(2));
   });
 
+  it("en la demo sube la captura por la API autenticada", async () => {
+    // fetch de Node no puede leer los bytes de un File de jsdom.
+    vi.stubGlobal("Blob", BlobNode);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const tickets = cuerposEnviados("/api/v1/tickets");
+    let imagen: { tipo: string | null; sesion: string | null; bytes: number } | undefined;
+    server.use(
+      http.get("*/api/v1/tickets/attachments/config", () => HttpResponse.json({ demo: true })),
+      http.post("*/api/v1/tickets/attachments", () =>
+        HttpResponse.json({ adjunto_id: "att_demo", via_api: true }, { status: 201 }),
+      ),
+      http.put("*/api/v1/tickets/attachments/att_demo/contenido", async ({ request }) => {
+        imagen = {
+          tipo: request.headers.get("content-type"),
+          sesion: request.headers.get("authorization"),
+          bytes: (await request.arrayBuffer()).byteLength,
+        };
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const usuario = abrir();
+    expect(await screen.findByText(/Hasta 10 capturas PNG/)).toBeInTheDocument();
+
+    const captura = new FileNode([new Uint8Array(2048)], "captura.png", { type: "image/png" });
+    await usuario.upload(id("adjuntos.entrada"), captura as unknown as File);
+    expect(await screen.findByText(/Subido/)).toBeInTheDocument();
+    expect(imagen).toEqual({ tipo: "image/png", sesion: "Bearer acc_1", bytes: 2048 });
+
+    await completarTicket(usuario);
+    await usuario.click(id("formulario.enviar"));
+    await waitFor(() => expect(tickets[0]).toMatchObject({ adjuntos: ["att_demo"] }));
+  });
+
   it("pegar una captura en el formulario la adjunta; pegar texto no cambia nada", async () => {
     abrir();
     const descripcion = id("formulario.descripcion");
@@ -187,6 +223,8 @@ describe("control de cuota y límites", () => {
     expect(screen.queryByTestId("nuevo-ticket.adjuntos.reintentar")).not.toBeInTheDocument();
 
     await completarTicket(usuario);
+    expect(id("formulario.enviar")).toBeDisabled();
+    await usuario.click(id("adjuntos.quitar"));
     await usuario.click(id("formulario.enviar"));
     await waitFor(() => expect(tickets).toHaveLength(1));
     expect(tickets[0]).toMatchObject({ adjuntos: [] });

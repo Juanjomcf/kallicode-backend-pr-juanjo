@@ -901,6 +901,12 @@ const en: Record<string, string> = {
     "What you wrote in the form and its saved draft are erased. This can't be undone.",
   "borrador.seguir": "Keep editing",
   "borrador.confirmar": "Discard",
+  "adj.ayuda_demo": "Drop a screenshot or choose one from your device.",
+  "adj.limites_demo": "Demo · Up to 10 PNG or JPEG screenshots, 2 MB and 4 megapixels each.",
+  "adj.resolver_errores": "Retry or remove failed attachments to submit the form.",
+  "adj.ticket": "Attachments",
+  "adj.descargar": "Download",
+  "adj.descargar_archivo": "Download {nombre}",
 };
 
 export default en;

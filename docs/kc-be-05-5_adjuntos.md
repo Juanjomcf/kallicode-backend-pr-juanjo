@@ -36,6 +36,17 @@ máximo una por usuario y día. La respuesta también incluye `aviso`.
 El worker acepta reintentos en `kc:adjuntos` con `{tenant_id, adjunto_id}` y aplica el mismo
 servicio que la confirmación síncrona del portal. Los errores 5xx siguen la política de reintentos/DLQ.
 
+## Adjuntos de la demo gratuita
+
+Con `KC_DEMO_GRABADA=true`, el formulario acepta hasta 10 capturas PNG o JPEG de hasta 2 MB
+y 4 megapíxeles cada una. El portal las envía a la API autenticada, que recodifica los
+píxeles, quita los metadatos y guarda el resultado en el contenedor privado de Blob.
+La migración 072 registra esas capturas como `sanitizado`. El flujo habitual de archivos
+adjuntos usa ClamAV y registra su resultado de escaneo.
+
+Aplica la migración 072 con el runner antes de desplegar la demo. Para probarla, espera
+**Subido**, crea el ticket y comprueba la descarga en **Archivos adjuntos**.
+
 ## Verificación
 
 ```bash

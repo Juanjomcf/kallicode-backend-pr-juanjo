@@ -2078,7 +2078,7 @@ Adjuntos de un ticket: archivo, tipo, tamaño, referencia al almacenamiento, cla
 | 6 | `tamano_bytes` | `bigint` | no |  |  | Tamaño en bytes. |
 | 7 | `blob_ref` | `text` | no |  |  | Referencia al objeto en el almacenamiento de archivos; el contenido no vive en la base. |
 | 8 | `clase` | `text` | no | `'usuario'::text` |  | Clase de adjunto: aportado por el usuario, evidencia o documento. **Valores permitidos:** `usuario`, `evidencia`, `documento`. |
-| 9 | `escaneo` | `text` | no | `'pendiente'::text` |  | Resultado del escaneo de seguridad del archivo. **Valores permitidos:** `pendiente`, `limpio`, `infectado`. |
+| 9 | `escaneo` | `text` | no | `'pendiente'::text` |  | Resultado del escaneo de seguridad del archivo. **Valores permitidos:** `pendiente`, `limpio`, `infectado`, `sanitizado`. |
 | 10 | `subido_por` | `text` | sí |  | FK → core.users | Usuario que subió el archivo. |
 | 11 | `creado_en` | `timestamp with time zone` | no | `now()` |  | Instante en que se creó la fila. |
 | 12 | `confirmado` | `boolean` | no | `false` |  | Verdadero si la subida se completó y el archivo se confirmó. |
@@ -2089,8 +2089,8 @@ Adjuntos de un ticket: archivo, tipo, tamaño, referencia al almacenamiento, cla
 | Nombre | Tipo | Definición | Descripción |
 |---|---|---|---|
 | `att_clase_chk` | regla (CHECK) | `CHECK ((clase = ANY (ARRAY['usuario'::text, 'evidencia'::text, 'documento'::text])))` |  |
-| `att_confirmado_chk` | regla (CHECK) | `CHECK (((NOT confirmado) OR (escaneo = 'limpio'::text)))` |  |
-| `att_escaneo_chk` | regla (CHECK) | `CHECK ((escaneo = ANY (ARRAY['pendiente'::text, 'limpio'::text, 'infectado'::text])))` |  |
+| `att_confirmado_chk` | regla (CHECK) | `CHECK (((NOT confirmado) OR (escaneo = ANY (ARRAY['limpio'::text, 'sanitizado'::text]))))` |  |
+| `att_escaneo_chk` | regla (CHECK) | `CHECK ((escaneo = ANY (ARRAY['pendiente'::text, 'limpio'::text, 'infectado'::text, 'sanitizado'::text])))` |  |
 | `att_tamano_chk` | regla (CHECK) | `CHECK ((tamano_bytes >= 0))` |  |
 | `ticket_attachments_pkey` | clave primaria | `PRIMARY KEY (id)` | Clave primaria de core.ticket_attachments: (id). |
 | `ticket_attachments_subido_por_fkey` | clave foránea (compuesta con `tenant_id`) | `FOREIGN KEY (tenant_id, subido_por) REFERENCES core.users(tenant_id, id)` | Clave foránea (tenant_id, subido_por) hacia core.users (tenant_id, id); compuesta con tenant_id: impide referenciar filas de otro tenant. Al borrar la fila padre: se rechaza (NO ACTION). |

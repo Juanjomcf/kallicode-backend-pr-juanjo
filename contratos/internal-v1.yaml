@@ -627,6 +627,8 @@ components:
               - GATE_NO_ACTIVO
               - GATE_REQUERIDO
               - GRAFO_NO_DISPONIBLE
+              - IMAGEN_DEMO_GRANDE
+              - IMAGEN_DEMO_INVALIDA
               - INVITACION_DUPLICADA
               - INVITACION_INVALIDA
               - JOBS_ACTIVOS

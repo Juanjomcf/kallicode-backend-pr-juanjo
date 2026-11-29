@@ -195,6 +195,10 @@ export const handlers = [
     ),
   ),
   // Adjuntos: URL firmada y PUT directo al blob (fuera de la API).
+  http.get(
+    `${API}/tickets/attachments/config`,
+    conSesion(() => HttpResponse.json({ demo: false })),
+  ),
   http.post(
     `${API}/tickets/attachments`,
     conSesion(async ({ request }) => {

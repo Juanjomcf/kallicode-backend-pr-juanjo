@@ -46,6 +46,8 @@ export const ACEPTA_ADJUNTOS = [
 
 export const MAX_ADJUNTO_BYTES = 26_214_400;
 export const MAX_ADJUNTOS = 10;
+export const ACEPTA_CAPTURAS_DEMO = "image/png,image/jpeg,.png,.jpg,.jpeg";
+const MAX_CAPTURA_DEMO_BYTES = 2 * 1024 * 1024;
 
 export function tipoAdjunto(archivo: File): string | null {
   if (TIPOS_ADJUNTO.includes(archivo.type)) {
@@ -57,17 +59,18 @@ export function tipoAdjunto(archivo: File): string | null {
   return TIPO_POR_EXTENSION[extension] ?? null;
 }
 
-export function revisarAdjunto(
-  archivo: File,
-): "TIPO_NO_PERMITIDO" | "ARCHIVO_VACIO" | "ADJUNTO_DEMASIADO_GRANDE" | null {
-  if (!tipoAdjunto(archivo)) {
+export function revisarAdjunto(archivo: File, demo = false): string | null {
+  const tipo = tipoAdjunto(archivo);
+  if (!tipo) {
     return "TIPO_NO_PERMITIDO";
   }
+  if (demo && tipo !== "image/png" && tipo !== "image/jpeg") return "IMAGEN_DEMO_INVALIDA";
 
   if (archivo.size === 0) {
     return "ARCHIVO_VACIO";
   }
 
+  if (demo && archivo.size > MAX_CAPTURA_DEMO_BYTES) return "IMAGEN_DEMO_GRANDE";
   if (archivo.size > MAX_ADJUNTO_BYTES) {
     return "ADJUNTO_DEMASIADO_GRANDE";
   }
@@ -91,16 +94,20 @@ export async function subirAdjunto(
     tamano_bytes: archivo.size,
   };
 
-  const { adjunto_id, upload_url } = await api.post("/api/v1/tickets/attachments", cuerpo, {
+  const reserva = await api.post("/api/v1/tickets/attachments", cuerpo, {
     esquema: AdjuntoPresignEsquema,
     signal,
   });
 
-  await enviarAlBlob(upload_url, archivo, tipo, alProgreso, signal);
+  const ruta = `/api/v1/tickets/attachments/${encodeURIComponent(reserva.adjunto_id)}`;
+  if (reserva.via_api) {
+    await api.put(`${ruta}/contenido`, archivo, { signal });
+  } else {
+    await enviarAlBlob(reserva.upload_url, archivo, tipo, alProgreso, signal);
+    await api.post(`${ruta}/confirm`, {}, { signal });
+  }
 
-  await api.post(`/api/v1/tickets/attachments/${adjunto_id}/confirm`, {}, { signal });
-
-  return adjunto_id;
+  return reserva.adjunto_id;
 }
 
 function enviarAlBlob(

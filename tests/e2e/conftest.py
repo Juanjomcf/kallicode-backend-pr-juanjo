@@ -95,6 +95,7 @@ async def seed_tenant_y_conexion():
         # respetando la protección append-only de las tablas probatorias.
         for tabla in (
             "core.webhook_inbox",
+            "core.ticket_attachments",
             "core.tickets",
             "core.production_lines",
             "core.idempotency_keys",

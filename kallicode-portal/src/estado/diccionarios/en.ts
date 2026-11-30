@@ -908,6 +908,8 @@ const en: Record<string, string> = {
   "adj.descargar": "Download",
   "adj.descargar_archivo": "Download {nombre}",
   "sp.recomendada": "Recommended",
+  "servidor.iniciando": "Starting the server. This can take about a minute.",
+  "red.ARRANQUE_AGOTADO": "The server is still unavailable. Please try again.",
 };
 
 export default en;

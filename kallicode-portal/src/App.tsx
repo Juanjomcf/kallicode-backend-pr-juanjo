@@ -6,13 +6,15 @@
  * Cada vista se descarga al entrar en su ruta (KC-PT-11-1, vistasDiferidas.ts); el login va en el
  * paquete inicial porque es lo primero que se ve.
  */
-import { Suspense } from "react";
+import { Suspense, useEffect, useSyncExternalStore } from "react";
 import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 
+import { arranqueRender } from "./api/arranqueRender";
 import CargandoPagina from "./componentes/CargandoPagina";
 import RutaProtegida from "./componentes/RutaProtegida";
 import TituloDocumento from "./componentes/TituloDocumento";
 import { useAuth } from "./estado/auth";
+import { useI18n } from "./estado/i18n";
 import { destinoSeguro } from "./rutas";
 import Login from "./vistas/Login";
 import {
@@ -51,10 +53,23 @@ function SalirDeLogin() {
 
 export default function App() {
   const { usuario } = useAuth();
+  const { t } = useI18n();
+  const iniciandoServidor = useSyncExternalStore(
+    arranqueRender.suscribir,
+    arranqueRender.estaEsperando,
+  );
+  useEffect(() => {
+    void arranqueRender.esperar();
+  }, []);
   return (
     <>
       {/* Título de la pestaña según la vista (WCAG 2.4.2). */}
       <TituloDocumento />
+      {iniciandoServidor && (
+        <div className="aviso-box" role="status">
+          {t("servidor.iniciando")}
+        </div>
+      )}
       <Suspense fallback={<CargandoPagina />}>
         <Routes>
           <Route path="/login" element={usuario ? <SalirDeLogin /> : <Login />} />

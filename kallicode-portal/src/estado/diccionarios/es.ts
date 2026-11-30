@@ -919,6 +919,8 @@ const es: Record<string, string> = {
   "adj.descargar": "Descargar",
   "adj.descargar_archivo": "Descargar {nombre}",
   "sp.recomendada": "Recomendada",
+  "servidor.iniciando": "Iniciando el servidor. Puede tardar alrededor de un minuto.",
+  "red.ARRANQUE_AGOTADO": "El servidor aún no está disponible. Inténtalo de nuevo.",
 };
 
 export default es;

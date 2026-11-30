@@ -19,6 +19,7 @@
  */
 import type { ZodType } from "zod";
 
+import { arranqueRender } from "./arranqueRender";
 import { crearAlmacenEnMemoria, type Credenciales } from "./credenciales";
 import { leerSobreError } from "./sobreError";
 import { registrarError } from "./telemetria";
@@ -175,6 +176,7 @@ async function pedirRenovacion(): Promise<boolean> {
 }
 
 async function solicitarTokens(refresh: string): Promise<(Credenciales & Renovacion) | null> {
+  await esperarServidor();
   const r = await enviar(`${BASE}/api/v1/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -232,7 +234,9 @@ async function enviar(url: string, init: RequestInit, senal?: AbortSignal): Prom
   if (senal?.aborted) cancelar();
   senal?.addEventListener("abort", cancelar, { once: true });
   try {
-    return await fetch(url, { ...init, signal: control.signal });
+    const respuesta = await fetch(url, { ...init, signal: control.signal });
+    arranqueRender.registrarRespuesta(respuesta);
+    return respuesta;
   } catch (e) {
     if (senal?.aborted) throw e;
     throw control.signal.aborted
@@ -247,6 +251,18 @@ async function enviar(url: string, init: RequestInit, senal?: AbortSignal): Prom
   } finally {
     clearTimeout(temporizador);
     senal?.removeEventListener("abort", cancelar);
+  }
+}
+
+async function esperarServidor(senal?: AbortSignal): Promise<void> {
+  senal?.throwIfAborted();
+  const listo = await arranqueRender.esperar();
+  senal?.throwIfAborted();
+  if (!listo) {
+    throw new ApiError(503, {
+      codigo: "ARRANQUE_AGOTADO",
+      mensaje: "El servidor aún no está disponible. Inténtalo de nuevo.",
+    });
   }
 }
 
@@ -306,6 +322,7 @@ async function pedir(
   reintento = false,
   reintentos429 = 0,
 ): Promise<unknown> {
+  await esperarServidor(opciones.signal);
   const traceId = nuevoTraceId();
   const cabeceras: Record<string, string> = { ...opciones.cabeceras, "X-Trace-Id": traceId };
   const binario = cuerpo instanceof Blob;
